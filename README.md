@@ -25,5 +25,6 @@
 | --- | --- | --- |
 | blog-editor | 未決定 | [services/blog-editor](services/blog-editor/README.md) |
 | secowl | 未決定 | [services/secowl](services/secowl/README.md) |
+| anki（同期サーバー） | 未決定 | [services/anki](services/anki/README.md) |
 
 会話の記録は [notes/](notes/)、エージェント向けのルールは [AGENTS.md](AGENTS.md)。
