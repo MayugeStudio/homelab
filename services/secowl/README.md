@@ -6,15 +6,14 @@ RSS でセキュリティ・ネットワークのニュースを集め、SQLite 
 
 ## 現状（2026-12-03）
 
-- GitHub の secowl リポジトリは**空**（コミットなし）。
-- 中身は Mac の `~/Documents/programming/network-news` にある。git 管理されていない。
+- 2026-12-04 に Mac の `network-news` を `~/Documents/programming/secowl` に改名して push した。
+- Go のモジュール名とバイナリ名は `network-news` のまま。
 - `Dockerfile` と `compose.yaml` があり、vendor 同梱なのでビルド時にネットワークは不要。
 - arm64 向けにビルドできることを確認済み。テストはまだない。
 
 ## やること
 
-1. network-news を secowl に push する。`news.db`、`network-news`（ビルド済みバイナリ）は `.gitignore` に入れる。
-2. Pi で clone して `docker compose up -d --build`。
+1. Pi で clone して `docker compose up -d --build`。
 
 | 項目 | 値 |
 | --- | --- |

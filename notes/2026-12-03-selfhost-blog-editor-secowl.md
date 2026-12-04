@@ -17,6 +17,6 @@
 
 - [ ] Pi の SSH ユーザー名と、どの鍵を使うか（`~/.ssh/config` に追加する）
 - [ ] どの Pi に何を置くか
-- [ ] network-news を secowl に push する
+- [x] network-news を secowl に改名して push した（2026-12-04）
 - [ ] blog-editor で保存した記事をどう push / 公開するか
 - [ ] blog-editor と secowl のポートがどちらも 8080
