@@ -1,0 +1,5 @@
+- name: restart blog-editor
+  systemd:
+    name: blog-editor
+    state: restarted
+    daemon_reload: true

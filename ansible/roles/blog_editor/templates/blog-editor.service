@@ -1,0 +1,15 @@
+[Unit]
+Description=blog-editor (Hugo blog editor)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=blog
+WorkingDirectory=/home/blog
+# パスワードは ps やユニットファイルに出さないよう EnvironmentFile で渡す
+EnvironmentFile=/etc/blog-editor.env
+ExecStart=/usr/local/bin/blog-editor -repo /home/blog/blog -addr :{{ blog_editor_port | default(8080) }} -preview-addr :{{ blog_editor_preview_port | default(8081) }}
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
