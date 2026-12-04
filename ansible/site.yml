@@ -1,0 +1,15 @@
+- hosts: secowl:anki
+  become: true
+  roles: [docker]
+
+- hosts: anki
+  become: true
+  roles: [anki]
+
+- hosts: secowl
+  become: true
+  roles: [secowl]
+
+- hosts: blog_editor
+  become: true
+  roles: [blog_editor]

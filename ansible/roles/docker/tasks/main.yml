@@ -1,0 +1,18 @@
+- name: Check docker
+  command: docker compose version
+  register: docker_check
+  changed_when: false
+  failed_when: false
+
+# docker-ce が入っている環境で docker.io を入れると衝突するので、無いときだけ入れる
+- name: Install docker
+  apt:
+    name: [docker.io, docker-compose-v2]
+    update_cache: true
+  when: docker_check.rc != 0
+
+- name: Enable docker
+  service:
+    name: docker
+    state: started
+    enabled: true

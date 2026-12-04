@@ -1,0 +1,72 @@
+- name: Check password
+  assert:
+    that: lookup('env', 'BLOG_EDITOR_PASSWORD') | length > 0
+    fail_msg: "BLOG_EDITOR_PASSWORD を環境変数で渡す"
+
+- name: Build binary on Mac
+  command: go build -o {{ playbook_dir }}/.build/blog-editor .
+  args:
+    chdir: "{{ blog_editor_src | default(lookup('env', 'HOME') + '/Documents/programming/blog-editor') }}"
+  environment: {GOOS: linux, GOARCH: arm64, CGO_ENABLED: "0"}
+  delegate_to: localhost
+  become: false
+  run_once: true
+  changed_when: false
+
+- name: Install packages
+  apt:
+    name: [hugo, git]
+    update_cache: true
+
+- name: Create user
+  user:
+    name: blog
+    generate_ssh_key: true
+    ssh_key_type: ed25519
+  register: blog_user
+
+# ブログのリポジトリは private。Pi ごとに読み取り専用の deploy key を Mac の gh で登録する
+- name: Add deploy key
+  shell: |
+    gh repo deploy-key list -R MayugeStudio/blog | grep -qF "blog-editor@{{ inventory_hostname }}" && exit 0
+    echo "{{ blog_user.ssh_public_key }}" | gh repo deploy-key add - -R MayugeStudio/blog -t "blog-editor@{{ inventory_hostname }}" && echo added
+  delegate_to: localhost
+  become: false
+  register: deploy_key
+  changed_when: "'added' in deploy_key.stdout"
+
+- name: Clone blog
+  git:
+    repo: git@github.com:MayugeStudio/blog.git
+    dest: /home/blog/blog
+    accept_newhostkey: true
+    update: false
+  become_user: blog
+
+- name: Install binary
+  copy:
+    src: "{{ playbook_dir }}/.build/blog-editor"
+    dest: /usr/local/bin/blog-editor
+    mode: "0755"
+  notify: restart blog-editor
+
+- name: Write password
+  copy:
+    content: "BLOG_EDITOR_PASSWORD={{ lookup('env', 'BLOG_EDITOR_PASSWORD') }}\n"
+    dest: /etc/blog-editor.env
+    mode: "0600"
+  no_log: true
+  notify: restart blog-editor
+
+- name: Install unit
+  template:
+    src: blog-editor.service
+    dest: /etc/systemd/system/blog-editor.service
+  notify: restart blog-editor
+
+- name: Enable
+  systemd:
+    name: blog-editor
+    enabled: true
+    state: started
+    daemon_reload: true

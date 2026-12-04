@@ -1,0 +1,17 @@
+- name: Install rsync
+  apt:
+    name: rsync
+    update_cache: true
+
+# リポジトリが private なので Pi で clone せず、Mac の clone を送る
+- name: Copy source
+  ansible.posix.synchronize:
+    src: "{{ secowl_src | default(lookup('env', 'HOME') + '/Documents/programming/secowl') }}/"
+    dest: /opt/secowl/
+    delete: true
+    rsync_opts: ["--exclude=.git", "--exclude=network-news", "--exclude=news.db", "--exclude=.DS_Store"]
+
+- name: Start
+  community.docker.docker_compose_v2:
+    project_src: /opt/secowl
+    build: always
