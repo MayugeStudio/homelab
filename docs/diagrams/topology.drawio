@@ -1,0 +1,98 @@
+<mxfile host="app.diagrams.net" agent="drawio-design">
+  <diagram id="page-topology" name="ネットワーク構成">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="8" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" value="枠・凡例" parent="0" />
+        <mxCell id="layer-main" value="機器とネットワーク" parent="0" />
+        <mxCell id="layer-edges" value="接続線" parent="0" />
+        <mxCell id="inet" value="インターネット" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#F4F5F4;strokeColor=#727E78;strokeWidth=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontStyle=1;fontColor=#2C302E;semFill=surface.neutral.soft;semStroke=border.neutral.muted;semFont=text.neutral.primary;" vertex="1" parent="layer-main">
+          <mxGeometry x="456" y="24" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="zone-home" value="家庭 LAN（ラボの外）　192.168.1.0/24" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=12;spacingLeft=16;fillColor=#F4F5F4;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontStyle=1;fontColor=#2C302E;semFill=surface.neutral.soft;semFont=text.neutral.primary;" vertex="1" parent="layer-main">
+          <mxGeometry x="32" y="144" width="1008" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="home-router" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;家庭ルーター&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;192.168.1.1・NAT&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="zone-home">
+          <mxGeometry x="392" y="48" width="224" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="mgmt-pc" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;管理用ノート PC&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;DHCP・無線で接続&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="zone-home">
+          <mxGeometry x="720" y="48" width="224" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="zone-lab" value="ラボ" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=12;spacingLeft=16;fillColor=#DCF5E7;strokeColor=#19804B;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontStyle=1;fontColor=#146139;semFill=surface.primary.soft;semStroke=border.primary;semFont=text.primary.onSoft;" vertex="1" parent="layer-main">
+          <mxGeometry x="32" y="336" width="1008" height="552" as="geometry" />
+        </mxCell>
+        <mxCell id="mikrotik" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;MikroTik hEX&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;出口ルーター・NAT・ファイアウォール&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="zone-lab">
+          <mxGeometry x="384" y="48" width="240" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="c3560" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;Cisco Catalyst 3560&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;L3 スイッチ・VLAN 間ルーティング&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="zone-lab">
+          <mxGeometry x="384" y="240" width="240" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="vlan10" value="VLAN10 クライアント　10.0.10.0/24" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=12;spacingLeft=16;fillColor=none;strokeColor=#19804B;strokeWidth=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontStyle=1;fontColor=#146139;semStroke=border.primary;semFont=text.primary.onSoft;" vertex="1" parent="zone-lab">
+          <mxGeometry x="24" y="384" width="352" height="136" as="geometry" />
+        </mxCell>
+        <mxCell id="desktop" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;デスクトップ PC&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;DHCP&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="vlan10">
+          <mxGeometry x="24" y="48" width="144" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="macbook" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;MacBook&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;DHCP&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="vlan10">
+          <mxGeometry x="184" y="48" width="144" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="vlan20" value="VLAN20 サーバー（Raspberry Pi）　10.0.20.0/24" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=12;spacingLeft=16;fillColor=none;strokeColor=#19804B;strokeWidth=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontStyle=1;fontColor=#146139;semStroke=border.primary;semFont=text.primary.onSoft;" vertex="1" parent="zone-lab">
+          <mxGeometry x="400" y="384" width="584" height="136" as="geometry" />
+        </mxCell>
+        <mxCell id="pi-cachedns" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;キャッシュ DNS&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;10.0.20.10&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="vlan20">
+          <mxGeometry x="24" y="48" width="168" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="pi-git" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;Git サーバー&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;10.0.20.11&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="vlan20">
+          <mxGeometry x="208" y="48" width="168" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="pi-log" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;ログ収集・権威 DNS&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;10.0.20.12&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="vlan20">
+          <mxGeometry x="392" y="48" width="168" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="e-inet-home" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="inet" target="home-router">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-pc-home" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0;exitY=0.5;entryX=1;entryY=0.5;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="mgmt-pc" target="home-router">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-home-mt" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="home-router" target="mikrotik">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-mt-sw" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="mikrotik" target="c3560">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l-mt-wan" value="192.168.1.10" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#DCF5E7;semFont=text.neutral.secondary;semLabelBg=surface.primary.soft;" vertex="1" connectable="0" parent="e-home-mt">
+          <mxGeometry x="0.6" relative="1" as="geometry">
+            <mxPoint x="48" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l-mt-lan" value="10.0.255.1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#DCF5E7;semFont=text.neutral.secondary;semLabelBg=surface.primary.soft;" vertex="1" connectable="0" parent="e-mt-sw">
+          <mxGeometry x="-0.6" relative="1" as="geometry">
+            <mxPoint x="44" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l-sw-up" value="10.0.255.2" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#DCF5E7;semFont=text.neutral.secondary;semLabelBg=surface.primary.soft;" vertex="1" connectable="0" parent="e-mt-sw">
+          <mxGeometry x="0.6" relative="1" as="geometry">
+            <mxPoint x="44" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l-transit" value="10.0.255.0/30" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#DCF5E7;semFont=text.neutral.secondary;semLabelBg=surface.primary.soft;" vertex="1" connectable="0" parent="e-mt-sw">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="-60" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-sw-v10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0.25;exitY=1;entryX=0.5;entryY=0;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="c3560" target="vlan10">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-sw-v20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0.75;exitY=1;entryX=0.5;entryY=0;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="c3560" target="vlan20">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

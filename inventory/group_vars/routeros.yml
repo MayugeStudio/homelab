@@ -1,0 +1,3 @@
+# If SSH output is wrapped or the command times out, append +cet1024w to
+# ansible_user in the private inventory. This adjusts the RouterOS SSH terminal.
+ansible_network_cli_ssh_type: libssh

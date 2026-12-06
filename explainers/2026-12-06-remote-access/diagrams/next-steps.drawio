@@ -1,0 +1,70 @@
+<mxfile host="app.diagrams.net" agent="drawio-design">
+  <diagram id="page-next-steps" name="次の一歩">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="8" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" value="見出し・凡例" parent="0" />
+        <mxCell id="layer-edges" value="順番" parent="0" />
+        <mxCell id="layer-main" value="手順" parent="0" />
+        <mxCell id="layer-notes" value="決まっていること" parent="0" />
+        <mxCell id="hdr-now" value="次にやること" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontStyle=1;fontColor=#2C302E;semFont=text.neutral.primary;" vertex="1" parent="1">
+          <mxGeometry x="32" y="32" width="160" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:6px;color:#2C302E;&quot;&gt;前提を決める&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:400;font-size:11px;line-height:1.7;color:#2C302E;&quot;&gt;・外から何をしたいか&lt;br/&gt;・どの端末から使うか&lt;br/&gt;・何を守りたいか&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=16;spacingRight=14;spacingTop=12;spacingBottom=12;fillColor=#FFFFFF;strokeColor=#525B56;strokeWidth=1.5;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=11;fontColor=#2C302E;semFill=surface.base;semStroke=border.neutral.default;semFont=text.neutral.primary;" vertex="1" parent="layer-main">
+          <mxGeometry x="32" y="64" width="312" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:6px;color:#2C302E;&quot;&gt;事実を確かめる&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:400;font-size:11px;line-height:1.7;color:#2C302E;&quot;&gt;・Tailscale にいる機器の一覧&lt;br/&gt;・外出先でつながらなかった理由&lt;br/&gt;・利用規程で VPN を使ってよいか&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=16;spacingRight=14;spacingTop=12;spacingBottom=12;fillColor=#FFFFFF;strokeColor=#525B56;strokeWidth=1.5;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=11;fontColor=#2C302E;semFill=surface.base;semStroke=border.neutral.default;semFont=text.neutral.primary;" vertex="1" parent="layer-main">
+          <mxGeometry x="376" y="64" width="312" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="hdr-later" value="そのあと" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontStyle=1;fontColor=#2C302E;semFont=text.neutral.primary;" vertex="1" parent="1">
+          <mxGeometry x="32" y="200" width="160" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:6px;color:#2C302E;&quot;&gt;脅威モデルを書く&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:400;font-size:11px;line-height:1.5;margin-bottom:5px;color:#2C302E;&quot;&gt;何を、誰から守るかを書き出す&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;例: ネット上の攻撃者、ノート PC の紛失、アカウントの乗っ取り&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=16;spacingRight=14;spacingTop=12;spacingBottom=12;fillColor=#F4F5F4;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=11;fontColor=#2C302E;semFill=surface.neutral.soft;semFont=text.neutral.primary;" vertex="1" parent="layer-main">
+          <mxGeometry x="32" y="240" width="400" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:6px;color:#2C302E;&quot;&gt;方式と置き場所を決める&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:400;font-size:11px;line-height:1.5;margin-bottom:5px;color:#2C302E;&quot;&gt;方式、入口を置く機器、届かせる範囲、入れる人と端末&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=16;spacingRight=14;spacingTop=12;spacingBottom=12;fillColor=#F4F5F4;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=11;fontColor=#2C302E;semFill=surface.neutral.soft;semFont=text.neutral.primary;" vertex="1" parent="layer-main">
+          <mxGeometry x="32" y="376" width="400" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="s5" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:6px;color:#2C302E;&quot;&gt;許可を得てから作る&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:400;font-size:11px;line-height:1.5;margin-bottom:5px;color:#2C302E;&quot;&gt;入口になる機器を設定する&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=16;spacingRight=14;spacingTop=12;spacingBottom=12;fillColor=#F4F5F4;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=11;fontColor=#2C302E;semFill=surface.neutral.soft;semFont=text.neutral.primary;" vertex="1" parent="layer-main">
+          <mxGeometry x="32" y="496" width="400" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0.5;exitY=1;entryX=0.39;entryY=0;endArrow=block;endFill=1;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="s1" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0.5;exitY=1;entryX=0.82;entryY=0;endArrow=block;endFill=1;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endFill=1;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e45" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endFill=1;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="s4" target="s5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n-first" value="入口を作る前に書く" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=12;fillColor=#DCF5E7;strokeColor=#19804B;strokeWidth=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=11;fontColor=#146139;semFont=text.primary.onSoft;semFill=surface.primary.soft;semStroke=border.primary;" vertex="1" parent="layer-notes">
+          <mxGeometry x="456" y="268" width="232" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="l-first" value="" style="edgeStyle=none;html=1;strokeColor=#727E78;strokeWidth=1;dashed=1;dashPattern=2 3;startArrow=none;endArrow=oval;endFill=1;endSize=4;exitX=0;exitY=0.5;entryX=1;entryY=0.5;semStroke=border.neutral.muted;" edge="1" parent="layer-notes" source="n-first" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n-permit" value="設定は管理者の許可のあと" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=12;fillColor=#DCF5E7;strokeColor=#19804B;strokeWidth=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=11;fontColor=#146139;semFont=text.primary.onSoft;semFill=surface.primary.soft;semStroke=border.primary;" vertex="1" parent="layer-notes">
+          <mxGeometry x="456" y="516" width="232" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="l-permit" value="" style="edgeStyle=none;html=1;strokeColor=#727E78;strokeWidth=1;dashed=1;dashPattern=2 3;startArrow=none;endArrow=oval;endFill=1;endSize=4;exitX=0;exitY=0.5;entryX=1;entryY=0.5;semStroke=border.neutral.muted;" edge="1" parent="layer-notes" source="n-permit" target="s5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-box" value="" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="32" y="592" width="656" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-hdr" value="凡例" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontStyle=1;fontColor=#525B56;semFont=text.neutral.secondary;" vertex="1" parent="legend-box">
+          <mxGeometry x="0" y="4" width="32" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="leg-s0" value="" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#DCF5E7;strokeColor=#19804B;strokeWidth=1;semFill=surface.primary.soft;semStroke=border.primary;" vertex="1" parent="legend-box">
+          <mxGeometry x="40" y="7" width="16" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="leg-t0" value="決まっている" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;semFont=text.neutral.secondary;" vertex="1" parent="legend-box">
+          <mxGeometry x="62" y="4" width="72" height="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

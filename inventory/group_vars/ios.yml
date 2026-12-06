@@ -1,0 +1,7 @@
+ansible_network_cli_ssh_type: libssh
+ansible_libssh_key_exchange_algorithms: diffie-hellman-group14-sha1
+ansible_libssh_hostkeys: ssh-rsa
+ansible_libssh_publickey_accepted_algorithms: ssh-rsa
+ansible_libssh_config_file: "{{ inventory_dir }}/../ansible/ios-ssh.conf"
+ansible_become: true
+ansible_become_method: enable

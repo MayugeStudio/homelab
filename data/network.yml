@@ -1,0 +1,83 @@
+# ネットワーク設計の正本。docs/generated/ip-plan.md はこのファイルから生成する。
+#
+# 書いてよいのは、プライベートアドレス（RFC 1918）と設計の情報だけ。
+# グローバル IP、MAC アドレス、Wi-Fi の名前などは非公開リポジトリへ書く。
+#
+# 値の決まり:
+#   unknown … 存在するが、まだ実機で確かめていない（要確認）
+#   null    … その項目自体がない（例: 固定 IP なので DHCP サーバーはない）
+
+networks:
+  - id: home-lan
+    name: 家庭 LAN
+    cidr: 192.168.1.0/24
+    vlan: null
+    gateway: 192.168.1.1
+    dhcp_server: home-router
+    in_lab: false
+    notes: ラボの外側。管理用ノート PC はいまここにいる
+
+  - id: transit
+    name: MikroTik と C3560 の間
+    cidr: 10.0.255.0/30
+    vlan: null
+    gateway: null
+    dhcp_server: null
+    in_lab: true
+    notes: ルーター同士をつなぐための /30
+
+  - id: clients
+    name: クライアント
+    cidr: 10.0.10.0/24
+    vlan: 10
+    gateway: unknown        # C3560 の SVI と推定
+    dhcp_server: unknown    # C3560 自身か、MikroTik へのリレーか
+    in_lab: true
+    notes: 作業用の PC を置く
+
+  - id: servers
+    name: サーバー
+    cidr: 10.0.20.0/24
+    vlan: 20
+    gateway: unknown        # C3560 の SVI と推定
+    dhcp_server: null       # 固定 IP
+    in_lab: true
+    notes: ラズパイ 3 台を固定 IP で置く
+
+addresses:
+  - device: home-router
+    network: home-lan
+    ip: 192.168.1.1
+
+  - device: mikrotik-hex
+    network: home-lan
+    ip: 192.168.1.10
+    notes: WAN 側。2026-12-06 に家庭 LAN から ARP の応答がなかった（要確認）
+
+  - device: mikrotik-hex
+    network: transit
+    ip: 10.0.255.1
+
+  - device: c3560
+    network: transit
+    ip: 10.0.255.2
+
+  - device: pi-cachedns
+    network: servers
+    ip: 10.0.20.10
+
+  - device: pi-git
+    network: servers
+    ip: 10.0.20.11
+
+  - device: pi-log
+    network: servers
+    ip: 10.0.20.12
+
+  - device: desktop
+    network: clients
+    ip: dhcp
+
+  - device: macbook
+    network: clients
+    ip: dhcp

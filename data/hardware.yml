@@ -1,0 +1,165 @@
+# HBOM（ハードウェア部品表）の正本。docs/generated/hbom.md はこのファイルから生成する。
+#
+# 書かないもの: シリアル番号、MAC アドレス、購入価格や購入日（非公開リポジトリへ）。
+#
+# 値の決まり:
+#   unknown … まだ確かめていない（要確認）
+#   status  … active（稼働中） / retired（引退・故障） / planned（導入予定）
+#   category … router / switch / server / hypervisor / client
+
+devices:
+  - id: home-router
+    name: 家庭ルーター
+    category: router
+    role: インターネットへの出口（ラボの外）
+    vendor: unknown         # 本人の認識はバッファロー製。192.168.1.1 の機種は未確認
+    model: unknown
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: unknown
+    status: active
+    in_lab: false
+
+  - id: mikrotik-hex
+    name: MikroTik hEX
+    category: router
+    role: ラボの出口ルーター（NAT とファイアウォール）
+    vendor: MikroTik
+    model: hEX              # RB750Gr3 か hEX refresh（E50UG）かは実機で要確認
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: RouterOS（バージョン要確認）
+    status: active
+    in_lab: true
+
+  - id: c3560
+    name: Cisco Catalyst 3560
+    category: switch
+    role: L3 スイッチ（VLAN 間ルーティング）
+    vendor: Cisco
+    model: Catalyst 3560    # WS-C3560-… の型番は実機で要確認
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: IOS（バージョン要確認）
+    status: active
+    in_lab: true
+
+  - id: pi-cachedns
+    name: Raspberry Pi（キャッシュ DNS）
+    category: server
+    role: キャッシュ DNS
+    vendor: Raspberry Pi
+    model: unknown
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: unknown
+    status: active
+    in_lab: true
+
+  - id: pi-git
+    name: Raspberry Pi（Git）
+    category: server
+    role: Git サーバー
+    vendor: Raspberry Pi
+    model: unknown
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: unknown
+    status: active
+    in_lab: true
+
+  - id: pi-log
+    name: Raspberry Pi（ログ・権威 DNS）
+    category: server
+    role: ログ収集と権威 DNS
+    vendor: Raspberry Pi
+    model: unknown
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: unknown
+    status: active
+    in_lab: true
+
+  - id: desktop
+    name: デスクトップ PC
+    category: client
+    role: 作業用（VLAN10）
+    vendor: unknown
+    model: unknown
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: Linux（推定）
+    status: active
+    in_lab: true
+
+  - id: macbook
+    name: MacBook
+    category: client
+    role: 作業用（VLAN10）
+    vendor: Apple
+    model: unknown
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: macOS
+    status: active
+    in_lab: true
+
+  - id: mgmt-laptop
+    name: 管理用ノート PC
+    category: client
+    role: 管理と作業（いまは家庭 LAN 側）
+    vendor: unknown
+    model: unknown
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: Windows 11
+    status: active
+    in_lab: false
+
+  - id: proxmox-old
+    name: ミニ PC（Proxmox）
+    category: hypervisor
+    role: 仮想化ホスト
+    vendor: unknown
+    model: unknown
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: Proxmox VE
+    status: retired
+    in_lab: false
+    notes: 故障したため引退
+
+  - id: proxmox-next
+    name: 後継ミニ PC（Proxmox 予定）
+    category: hypervisor
+    role: 仮想化ホスト（予定）
+    vendor: unknown
+    model: unknown
+    cpu: unknown
+    memory: unknown
+    storage: unknown
+    interfaces: unknown
+    os: Proxmox VE（予定）
+    status: planned
+    in_lab: false
+    notes: 機種は選定中

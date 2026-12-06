@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "required": ["all"],
+  "additionalProperties": {"$ref": "#/$defs/group"},
+  "properties": {
+    "all": {"$ref": "#/$defs/group"}
+  },
+  "$defs": {
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vars": {"type": "object"},
+        "children": {"type": "object", "additionalProperties": {"$ref": "#/$defs/group"}},
+        "hosts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["ansible_host"],
+            "properties": {"ansible_host": {"type": "string"}}
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+cd "$(git rev-parse --show-toplevel)"
+
+if ! python -m tools.privacy_check --staged; then
+    printf '%s\n' '公開前の検査に失敗しました。ステージ済みの内容を確認してください。' >&2
+    exit 1
+fi
+
+unstaged=$(git ls-files --modified --others --exclude-standard -- data/ docs/generated/ inventory/hosts.yml)
+if [ -n "$unstaged" ]; then
+    printf '%s\n' '正本と生成済み Markdown にステージされていない変更があります。' >&2
+    exit 1
+fi
+
+if ! python -m tools.gen_docs --check; then
+    printf '%s\n' 'python -m tools.gen_docs を実行し、生成した Markdown をステージしてください。' >&2
+    exit 1
+fi
+
+if ! python -m tools.export_diagrams --staged; then
+    printf '%s\n' 'python -m tools.export_diagrams を実行し、書き出した SVG をステージしてください。' >&2
+    exit 1
+fi

@@ -1,0 +1,204 @@
+---
+- name: 生データの保存先を検査する
+  hosts: localhost
+  gather_facts: false
+  vars:
+    ansible_connection: local
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    repo_dir: "{{ playbook_dir }}/../.."
+    raw_state_root: >-
+      {{ lookup('ansible.builtin.env', 'HOMELAB_RAW_STATE_DIR') or
+         repo_dir ~ '/../homelab-private/raw-state' }}
+    collection_hosts: "{{ ((groups['ios'] | default([])) + (groups['routeros'] | default([])) + (groups['linux'] | default([]))) | unique }}"
+  tasks:
+    - name: UTC の収集日を確定する
+      ansible.builtin.set_fact:
+        homelab_day: "{{ now(utc=true, fmt='%Y-%m-%d') }}"
+
+    - name: 実体パスとホスト名を確認する
+      ansible.builtin.command:
+        argv: "{{ [ansible_playbook_python, '-c', guard, repo_dir, raw_state_root, homelab_day] + collection_hosts }}"
+      vars:
+        guard: |
+          from pathlib import Path
+          import re
+          import sys
+
+          repo = Path(sys.argv[1]).resolve()
+          root = Path(sys.argv[2]).expanduser().resolve()
+          day = root / sys.argv[3]
+          hosts = sys.argv[4:]
+          paths = [root, day, *(day / host for host in hosts)]
+          valid = bool(hosts) and all(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", host) for host in hosts)
+          if not valid or repo.is_relative_to(root):
+              sys.exit(1)
+          if any(path.resolve().is_relative_to(repo) or path.resolve() != path for path in paths):
+              sys.exit(1)
+          print(day)
+      register: guarded_path
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: 公開リポジトリ内への保存を拒否する
+      ansible.builtin.assert:
+        that:
+          - guarded_path.rc == 0
+          - not ansible_check_mode
+        fail_msg: 生データの保存先またはホスト名を確認してください。検査モードでは収集できません。
+
+    - name: 保存先と収集対象を確定する
+      ansible.builtin.set_fact:
+        homelab_raw_dir: "{{ guarded_path.stdout }}"
+      no_log: true
+
+    - name: 非公開の保存ルートが存在するか確かめる
+      ansible.builtin.stat:
+        path: "{{ homelab_raw_dir | dirname }}"
+      register: raw_root_info
+      no_log: true
+
+    - name: 非公開の保存ルートを作る
+      ansible.builtin.file:
+        path: "{{ homelab_raw_dir | dirname }}"
+        state: directory
+        mode: "0700"
+      when: not raw_root_info.stat.exists
+      no_log: true
+
+    - name: 収集日用の保存フォルダを作る
+      ansible.builtin.file:
+        path: "{{ homelab_raw_dir }}"
+        state: directory
+        mode: "0700"
+      no_log: true
+
+- name: ネットワーク機器の状態を読む
+  hosts: ios:routeros
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    files: "{{ ios_files if 'ios' in group_names else routeros_files }}"
+    ios_files:
+      show_version.txt: show version
+      show_running_config.txt: show running-config
+      show_vlan_brief.txt: show vlan brief
+      show_ip_interface_brief.txt: show ip interface brief
+      show_ip_route.txt: show ip route
+      show_interfaces_status.txt: show interfaces status
+    routeros_files:
+      export_terse.txt: /export terse
+      system_resource_print.txt: /system resource print
+      ip_address_print_terse.txt: /ip address print terse
+      ip_route_print_terse.txt: /ip route print terse
+      interface_print_terse.txt: /interface print terse
+  pre_tasks:
+    - name: 制御側で保存先の検査を通したことを確認する
+      ansible.builtin.assert:
+        that: hostvars['localhost'].homelab_raw_dir is defined
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_become: false
+  tasks:
+    - name: IOS の表示コマンドを実行する
+      cisco.ios.ios_command:
+        commands: "{{ files.values() | list }}"
+      register: ios_result
+      changed_when: false
+      no_log: true
+      when: "'ios' in group_names"
+
+    - name: RouterOS の表示コマンドを実行する
+      community.routeros.command:
+        commands: "{{ files.values() | list }}"
+      register: routeros_result
+      changed_when: false
+      no_log: true
+      when: "'routeros' in group_names"
+
+    - name: 制御側の非公開フォルダへ保存する
+      vars:
+        ansible_connection: local
+        ansible_become: false
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+        host_dir: "{{ hostvars['localhost'].homelab_raw_dir }}/{{ inventory_hostname }}"
+        command_output: "{{ ios_result.stdout if 'ios' in group_names else routeros_result.stdout }}"
+      delegate_to: localhost
+      no_log: true
+      block:
+        - name: 出力数を検査する
+          ansible.builtin.assert:
+            that: (command_output | length) == (files | length)
+
+        - name: ホスト用フォルダを作る
+          ansible.builtin.file:
+            path: "{{ host_dir }}"
+            state: directory
+            mode: "0700"
+
+        - name: 表示コマンドごとに保存する
+          ansible.builtin.copy:
+            dest: "{{ host_dir }}/{{ item.0 }}"
+            content: "{{ item.1 }}\n"
+            mode: "0600"
+          loop: "{{ files.keys() | list | zip(command_output) | list }}"
+
+- name: Linux の状態を読む
+  hosts: linux
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+  pre_tasks:
+    - name: 制御側で保存先の検査を通したことを確認する
+      ansible.builtin.assert:
+        that: hostvars['localhost'].homelab_raw_dir is defined
+      delegate_to: localhost
+  tasks:
+    - name: 機器の情報を読む
+      ansible.builtin.setup:
+      register: linux_setup
+      no_log: true
+
+    - name: サービスの情報を読む
+      ansible.builtin.service_facts:
+      register: linux_services
+      no_log: true
+
+    - name: リッスン中のソケットを読む
+      ansible.builtin.command: ss -tuln
+      vars:
+        ansible_become: false
+      become: false
+      register: linux_sockets
+      changed_when: false
+      no_log: true
+
+    - name: 制御側の非公開フォルダへ保存する
+      vars:
+        ansible_connection: local
+        ansible_become: false
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+        host_dir: "{{ hostvars['localhost'].homelab_raw_dir }}/{{ inventory_hostname }}"
+      delegate_to: localhost
+      no_log: true
+      block:
+        - name: ホスト用フォルダを作る
+          ansible.builtin.file:
+            path: "{{ host_dir }}"
+            state: directory
+            mode: "0700"
+
+        - name: facts とソケットの結果を保存する
+          ansible.builtin.copy:
+            dest: "{{ host_dir }}/{{ item.name }}"
+            content: "{{ item.content }}\n"
+            mode: "0600"
+          loop:
+            - name: facts.json
+              content: "{{ linux_setup.ansible_facts | to_nice_json }}"
+            - name: service_facts.json
+              content: "{{ linux_services.ansible_facts | to_nice_json }}"
+            - name: ss_tuln.txt
+              content: "{{ linux_sockets.stdout }}"

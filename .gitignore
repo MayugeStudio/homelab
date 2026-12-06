@@ -1,0 +1,17 @@
+__pycache__/
+.pytest_cache/
+.venv/
+ansible/collections/
+*.retry
+.env
+*.tfstate*
+.terraform/
+*.backup
+raw/
+raw-state/
+private/
+secrets/
+*.pem
+*.key
+.vault_pass*
+vault-password*

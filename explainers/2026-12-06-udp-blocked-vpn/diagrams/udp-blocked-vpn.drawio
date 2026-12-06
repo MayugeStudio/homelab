@@ -1,0 +1,42 @@
+<mxfile host="app.diagrams.net" agent="drawio-design">
+  <diagram id="page-udp-vpn" name="UDP が塞がれたときの VPN">
+    <mxGraphModel dx="1200" dy="700" grid="1" gridSize="8" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" value="枠・凡例" parent="0" />
+        <mxCell id="layer-main" value="場所と機器" parent="0" />
+        <mxCell id="layer-edges" value="通信" parent="0" />
+        <mxCell id="zone-away" value="外出先のネットワーク" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=12;spacingLeft=16;fillColor=#F4F5F4;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontStyle=1;fontColor=#2C302E;semFill=surface.neutral.soft;semFont=text.neutral.primary;" vertex="1" parent="layer-main">
+          <mxGeometry x="32" y="32" width="432" height="264" as="geometry" />
+        </mxCell>
+        <mxCell id="laptop" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;ノート PC&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;VPN をつなぎたい&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="zone-away">
+          <mxGeometry x="24" y="96" width="160" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="wall" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FCF2F3;strokeColor=#C45D6A;strokeWidth=1;semFill=surface.negative.soft;semStroke=border.negative;" vertex="1" parent="zone-away">
+          <mxGeometry x="328" y="48" width="24" height="168" as="geometry" />
+        </mxCell>
+        <mxCell id="wall-cap" value="外向きの UDP を落とす" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=top;strokeColor=none;fillColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#8B2D39;fontStyle=1;fontColor=#8B2D39;semFont=text.negative;" vertex="1" parent="zone-away">
+          <mxGeometry x="264" y="224" width="152" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="relay" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;中継サーバー&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;Tailscale の DERP&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#727E78;strokeWidth=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semStroke=border.neutral.muted;semFont=text.neutral.primary;" vertex="1" parent="layer-main">
+          <mxGeometry x="560" y="146" width="208" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="zone-home" value="自宅のラボ" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=12;spacingLeft=16;fillColor=#DCF5E7;strokeColor=#19804B;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontStyle=1;fontColor=#146139;semFill=surface.primary.soft;semStroke=border.primary;semFont=text.primary.onSoft;" vertex="1" parent="layer-main">
+          <mxGeometry x="928" y="32" width="224" height="264" as="geometry" />
+        </mxCell>
+        <mxCell id="lab" value="&lt;div data-sem=&quot;text.neutral.primary&quot; style=&quot;font-weight:700;font-size:12px;line-height:1.4;margin-bottom:5px;color:#2C302E;&quot;&gt;ラボの機器&lt;/div&gt;&lt;div data-sem=&quot;text.neutral.secondary&quot; style=&quot;font-weight:400;font-size:10px;line-height:1.4;color:#525B56;&quot;&gt;Tailscale を入れた機器&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;spacing=12;semFill=surface.base;semFont=text.neutral.primary;" vertex="1" parent="zone-home">
+          <mxGeometry x="32" y="96" width="160" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="e-udp" value="WireGuard（UDP）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C45D6A;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#8B2D39;labelBackgroundColor=#F4F5F4;labelPadding=6;exitX=1;exitY=0.25;entryX=0;entryY=0.4;endArrow=block;endFill=1;semStroke=border.negative;semFont=text.negative;semLabelBg=surface.neutral.soft;" edge="1" parent="layer-edges" source="laptop" target="wall">
+          <mxGeometry x="-0.1" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-tcp" value="HTTPS（TCP 443）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#F4F5F4;labelPadding=6;exitX=1;exitY=0.75;entryX=0;entryY=0.5;endArrow=block;endFill=1;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.neutral.soft;" edge="1" parent="layer-edges" source="laptop" target="relay">
+          <mxGeometry x="-0.55" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-home" value="HTTPS（TCP 443）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#525B56;strokeWidth=1;endSize=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=10;fontColor=#525B56;labelBackgroundColor=#FFFFFF;labelPadding=6;exitX=0;exitY=0.75;entryX=1;entryY=0.5;endArrow=block;endFill=1;semStroke=border.neutral.default;semFont=text.neutral.secondary;semLabelBg=surface.base;" edge="1" parent="layer-edges" source="lab" target="relay">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

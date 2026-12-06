@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "required": ["networks", "addresses"],
+  "additionalProperties": false,
+  "properties": {
+    "networks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "cidr", "vlan", "gateway", "dhcp_server", "in_lab"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "name": {"type": "string", "minLength": 1},
+          "cidr": {"type": "string"},
+          "vlan": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 4094}, {"enum": [null, "unknown"]}]},
+          "gateway": {"$ref": "#/$defs/detail"},
+          "dhcp_server": {"$ref": "#/$defs/detail"},
+          "in_lab": {"type": "boolean"},
+          "notes": {"$ref": "#/$defs/detail"}
+        }
+      }
+    },
+    "addresses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["device", "network", "ip"],
+        "additionalProperties": false,
+        "properties": {
+          "device": {"$ref": "#/$defs/id"},
+          "network": {"$ref": "#/$defs/id"},
+          "ip": {"type": "string"},
+          "notes": {"$ref": "#/$defs/detail"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "detail": {"type": ["string", "null"], "minLength": 1}
+  }
+}

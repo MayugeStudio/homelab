@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "required": ["devices"],
+  "additionalProperties": false,
+  "properties": {
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "category", "role", "vendor", "model", "cpu", "memory", "storage", "interfaces", "os", "status", "in_lab"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+          "name": {"type": "string", "minLength": 1},
+          "category": {"enum": ["router", "switch", "server", "hypervisor", "client"]},
+          "role": {"$ref": "#/$defs/detail"},
+          "vendor": {"$ref": "#/$defs/detail"},
+          "model": {"$ref": "#/$defs/detail"},
+          "cpu": {"$ref": "#/$defs/detail"},
+          "memory": {"$ref": "#/$defs/detail"},
+          "storage": {"$ref": "#/$defs/detail"},
+          "interfaces": {"$ref": "#/$defs/detail"},
+          "os": {"$ref": "#/$defs/detail"},
+          "status": {"enum": ["active", "planned", "retired"]},
+          "in_lab": {"type": "boolean"},
+          "notes": {"$ref": "#/$defs/detail"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "detail": {"type": ["string", "null"], "minLength": 1}
+  }
+}
