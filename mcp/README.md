@@ -17,12 +17,12 @@ claude mcp add --scope user homelab -- npx -y @modelcontextprotocol/server-files
 
 ## Codex
 
-`~/.codex/config.toml` に追記する（`~` は展開されないので絶対パスで書く）。
+`~/.codex/config.toml` に追記する。`~` は展開されないので、clone した場所を絶対パスで書く。この値は自分の設定ファイルにだけ書き、このリポジトリには書かない。
 
 ```toml
 [mcp_servers.homelab]
 command = "npx"
-args = ["-y", "@modelcontextprotocol/server-filesystem", "/Users/<ユーザー名>/Documents/programming/homelab"]
+args = ["-y", "@modelcontextprotocol/server-filesystem", "<clone した場所の絶対パス>"]
 ```
 
 ## 使い方

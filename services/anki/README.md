@@ -56,18 +56,19 @@ AnkiConnect 経由で操作する [@ankimcp/anki-mcp-server](https://github.com/
 Claude Code:
 
 ```sh
-claude mcp add --scope user anki -e npm_config_proxy=null -- npx -y @ankimcp/anki-mcp-server --stdio
+claude mcp add --scope user anki -- npx -y @ankimcp/anki-mcp-server --stdio
 ```
 
 Codex:
 
 ```sh
-codex mcp add anki --env npm_config_proxy=null -- npx -y @ankimcp/anki-mcp-server --stdio
+codex mcp add anki -- npx -y @ankimcp/anki-mcp-server --stdio
 ```
 
 MCP を使っている間は Anki デスクトップを起動しておく必要がある。
 
 ### 注意
 
-- `npm_config_proxy=null`: Mac の `~/.npmrc` に外出先のネットワーク用のプロキシが設定されていて、家では 407 で npx が失敗するため、この MCP だけプロキシを外している。外出先で直接外に出られない場合はこの env を消す。
+- npm のプロキシは、各自の `~/.npmrc` で設定する。このリポジトリには書かない
+- `~/.npmrc` のプロキシがその場所で使えないと、npx が 407 で失敗する。そのときは、登録のコマンドに `-e npm_config_proxy=null`（Codex は `--env npm_config_proxy=null`）を足して、この MCP だけプロキシを外す
 - `npm i -g` で入れると依存の `@modelcontextprotocol/server` が新しすぎて起動しない（2026-12-04, v0.28.0）。npx で動かす。

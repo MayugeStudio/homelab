@@ -20,3 +20,7 @@
 - Mac の Anki に AnkiConnect（2055492159）が入っていない。入れるまで MCP は Anki に繋がらない。
 - 初回同期は Mac からアップロードする（逆だと空で上書きされる）。
 - 外から使うなら Tailscale か HTTPS（iPhone は TLS 1.2 が必要）。
+
+## 2026-12-06 の追記
+
+- npm のプロキシは、各自の `~/.npmrc` で設定し、このリポジトリには書かない。README の登録コマンドからは `npm_config_proxy=null` を外し、必要なときだけ足す書き方にした

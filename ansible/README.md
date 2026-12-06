@@ -49,7 +49,7 @@ Vault を使わない場合は `--ask-vault-pass` を省く。プレイブック
 前提:
 
 - 制御側からラズパイに SSH で入れる。ユーザー名と鍵は `~/.ssh/config` に書く。ラズパイでは sudo が使える
-- 制御側に secowl と blog-editor が clone してあり、`gh` にログインしている
+- 制御側に secowl と blog-editor が clone してあり、`gh` にログインしている。clone した場所は、既定では `~/Documents/programming/` の下。違う場所なら、非公開側のインベントリで `secowl_src` と `blog_editor_src` を設定する
 
 パスワードはリポジトリに置かず、環境変数で渡す。
 
@@ -57,7 +57,7 @@ Vault を使わない場合は `--ask-vault-pass` を省く。プレイブック
 cd ansible
 read -rs ANKI_SYNC_USER1 && export ANKI_SYNC_USER1             # 「ユーザー名:パスワード」を入力する
 read -rs BLOG_EDITOR_PASSWORD && export BLOG_EDITOR_PASSWORD   # blog-editor のパスワードを入力する
-ansible-playbook site.yml
+ansible-playbook -i ../inventory/hosts.yml -i ../../homelab-private/inventory/ site.yml
 ```
 
 1 つだけ置くなら `--limit anki` のように絞る。そのときは、使わないほうのパスワードは要らない。
