@@ -1,0 +1,9 @@
+services:
+  anki-sync:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "27701:8080"
+    volumes:
+      - ./data:/data

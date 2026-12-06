@@ -1,0 +1,22 @@
+- name: Check password
+  assert:
+    that: lookup('env', 'ANKI_SYNC_USER1') | length > 0
+    fail_msg: "ANKI_SYNC_USER1=ユーザー名:パスワード を環境変数で渡す"
+
+- name: Copy files
+  copy:
+    src: "{{ playbook_dir }}/../services/anki/{{ item }}"
+    dest: /opt/anki/
+  loop: [Dockerfile, compose.yaml]
+
+- name: Write .env
+  copy:
+    content: "SYNC_USER1={{ lookup('env', 'ANKI_SYNC_USER1') }}\n"
+    dest: /opt/anki/.env
+    mode: "0600"
+  no_log: true
+
+- name: Start
+  community.docker.docker_compose_v2:
+    project_src: /opt/anki
+    build: always
