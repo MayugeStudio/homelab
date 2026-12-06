@@ -7,8 +7,7 @@ import zlib
 
 import pytest
 
-from tools.privacy_check import PNG_HEADER, inspect, main
-from tools.sanitize import load_denylist
+from tools.privacy_check import PNG_HEADER, inspect, load_denylist, main
 
 
 def test_detection_and_examples(tmp_path: Path) -> None:
@@ -62,11 +61,40 @@ def test_sensitive_commands(prefix: str, rule: str) -> None:
 
 
 @pytest.mark.parametrize("field", [
-    "psk", "ssid", "auth-key", "authentication-password", "encryption-password", "tcp-md5-key", "public-key",
+    "password", "secret", "private-key", "preshared-key", "pre-shared-key", "wpa-pre-shared-key",
+    "wpa2-pre-shared-key", "passphrase", "authentication-key", "mac-address", "admin-mac", "serial-number",
+    "auth-key", "authentication-password", "encryption-password", "tcp-md5-key", "public-key",
+    "custompassphrase", "wifi-psk", "vpn-secret", "psk", "ssid",
 ])
 def test_routeros_secrets(field: str) -> None:
     source = f'/interface ethernet set {field}="synthetic value"'.encode()
     assert [item.rule for item in inspect("fixture.txt", source)] == ["RouterOS 秘密パラメーター"]
+
+
+@pytest.mark.parametrize(("parts", "reported"), [
+    ((10, 0, 0, 2), False), ((172, 16, 1, 2), False), ((192, 168, 1, 2), False),
+    ((100, 64, 0, 1), True), ((127, 1, 0, 2), False), ((169, 254, 0, 2), False),
+    ((224, 1, 0, 2), False), ((240, 1, 0, 2), True),
+    ((255, 255, 255, 0), False), ((0, 0, 0, 63), False), ((0, 0, 0, 0), False), ((255, 255, 255, 255), False),
+])
+def test_ipv4_classes(parts: tuple[int, ...], reported: bool) -> None:
+    address = ".".join(map(str, parts))
+    assert bool(list(inspect("fixture.txt", address.encode()))) is reported
+
+
+@pytest.mark.parametrize(("address", "reported"), [
+    ("fe80" + "::1%eth0", True), ("fd00::1", False), ("::1", False),
+    ("::ffff:" + ".".join(map(str, (100, 64, 0, 1))), True), ("::ffff:192.0.2.2", False),
+])
+def test_ipv6_classes(address: str, reported: bool) -> None:
+    assert bool(list(inspect("fixture.txt", address.encode()))) is reported
+
+
+def test_non_contiguous_ios_wildcard() -> None:
+    wildcard = ".".join(map(str, (0, 255, 0, 255)))
+    acl = f"access-list 10 permit 192.0.2.1 {wildcard}\n permit ip host  192.0.2.2 198.51.100.3 {wildcard}"
+    assert not list(inspect("fixture.txt", acl.encode()))
+    assert [item.rule for item in inspect("fixture.txt", wildcard.encode())] == ["IPv4"]
 
 
 @pytest.mark.parametrize("identifier", ["1", "5", "6", "8", "9", "y"])

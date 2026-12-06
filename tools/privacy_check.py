@@ -6,6 +6,8 @@ import binascii
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from html import unescape
+from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -15,11 +17,41 @@ import xml.etree.ElementTree as ET
 import zlib
 
 from tools.labdata import ROOT, configure_console
-from tools.sanitize import (
-    EMAIL, FSCK_UUID, IPV4, IPV6, MAC, PLACEHOLDER, ROUTER_COMMENT, ROUTER_VALUE, USER_UNIT,
-    canonical_mac, load_denylist, mask_v4, mask_v6, wildcard_offsets,
-)
 
+MAC = re.compile(r"(?<![\w:])(?:[0-9a-f]{2}(?::[0-9a-f]{2}){5}|[0-9a-f]{2}(?:-[0-9a-f]{2}){5}|[0-9a-f]{4}(?:\.[0-9a-f]{4}){2})(?![\w:])", re.I)
+EMAIL = re.compile(r"[\w.!#$%&'*+?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+")
+USER_UNIT = re.compile(r"user@[0-9]+\.service")
+FSCK_UUID = re.compile(
+    r"(?<=systemd-fsck@dev-disk-by\\x2duuid-)"
+    r"[0-9a-f]{4,}(?:(?:-|\\x2d)[0-9a-f]+)*(?=\.service\b)", re.I
+)
+IPV4_ATOM = r"(?:[0-9]{1,3}\.){3}[0-9]{1,3}"
+IPV4 = re.compile(r"(?<![\w.])" + IPV4_ATOM + r"(?![\w]|\.[0-9])")
+IOS_WILDCARD_LINE = re.compile(
+    r"^[ \t]*(?:(?:access-list \S+ |\d+ +)?(?:permit|deny) |(?:no )?network )[^\r\n]*", re.I | re.M
+)
+IOS_WILDCARD_PAIR = re.compile(
+    r"(?<!\S)(?=" + IPV4_ATOM + r"[ \t]+(?P<mask>" + IPV4_ATOM + r")(?=\s|$))", re.I
+)
+NAMED_WILDCARD = re.compile(r"\bwildcard(?:[ -]mask)?[ \t:=]+(?P<mask>" + IPV4_ATOM + r")(?=\s|$)", re.I)
+IPV6 = re.compile(
+    r"(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}(?:[0-9]{1,3}(?:\.[0-9]{1,3}){3}|[0-9a-f]{0,4})"
+    r"(?:%[\w.-]+)?(?![\w:]|\.[0-9])", re.I
+)
+PLACEHOLDER = re.compile(r"(<REDACTED>)")
+ROUTER_FIELDS = r"(?:[\w-]*?(?:password|secret|key|passphrase|psk)|mac-address|admin-mac|serial-number|ssid)"
+ROUTER_VALUE = re.compile(
+    r"(?<![\w-])(?P<name>" + ROUTER_FIELDS + r")="
+    r'(?P<value>"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[^\s;"\']+)', re.I
+)
+ROUTER_COMMENT = re.compile(r"^[ \t]*#[ \t]*(?:serial number|software id)\b[^\r\n]*(?:\r?\n|$)", re.I | re.M)
+IPV4_NOT_REPORTED = tuple(IPv4Network(cidr) for cidr in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4",
+    "192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24",
+))
+IPV6_GLOBAL = IPv6Network("2000::/3")  # privacy-check: allow (network classification)
+IPV6_LINK_LOCAL = IPv6Network("fe80::/10")  # privacy-check: allow (network classification)
+IPV6_EXAMPLE = IPv6Network("2001:db8::/32")
 TOKENS = re.compile(
     r"(?<![\w-])(?:gh[pos]_[\w]{16,}|github_pat_[\w]{16,}|sk-ant-[\w-]{12,}|"
     r"sk-[\w-]{16,}|AIza[0-9A-Za-z_-]{35}|AKIA[A-Z0-9]{16}|xox[baprs]-[\w-]{12,})(?![\w-])"
@@ -71,6 +103,64 @@ class Finding:
         return f"{self.path}:{self.line}: {self.rule}"
 
 
+def sensitive_v4(value: str) -> bool:
+    """Report addresses that are not private, documentation or a netmask."""
+    try:
+        ip = IPv4Address(value)
+    except ValueError:
+        return False
+    if any(ip in network for network in IPV4_NOT_REPORTED):
+        return False
+    number = int(ip)
+    inverse = number ^ 0xFFFFFFFF
+    return (number & (number + 1)) != 0 and (inverse & (inverse + 1)) != 0
+
+
+def sensitive_v6(value: str) -> bool:
+    try:
+        ip = IPv6Address(value.partition("%")[0])
+    except ValueError:
+        return False
+    if ip.ipv4_mapped is not None:
+        return sensitive_v4(str(ip.ipv4_mapped))
+    if ip.packed[11:13] == b"\xff\xfe":
+        return True
+    return (ip in IPV6_GLOBAL or ip in IPV6_LINK_LOCAL) and ip not in IPV6_EXAMPLE
+
+
+def wildcard_offsets(text: str) -> set[int]:
+    """Recognize non-contiguous wildcard masks from their syntax."""
+    offsets = {match.start("mask") for match in NAMED_WILDCARD.finditer(text)}
+    for line in IOS_WILDCARD_LINE.finditer(text):
+        next_address = 0
+        for pair in IOS_WILDCARD_PAIR.finditer(line[0]):
+            if pair.start() < next_address or re.search(r"\bhost\s+$", line[0][:pair.start()], re.I):
+                continue
+            offsets.add(line.start() + pair.start("mask"))
+            next_address = pair.end("mask")
+    return offsets
+
+
+def canonical_mac(value: str) -> str:
+    return re.sub(r"[.:-]", "", value).lower()
+
+
+def load_denylist(path: Path | None = None, *, root: Path = ROOT) -> re.Pattern[str] | None:
+    source = path or os.environ.get("HOMELAB_PRIVACY_DENYLIST")
+    if source is None:
+        source = root.parent / "homelab-private/privacy/denylist.txt"
+    try:
+        lines = Path(source).read_text(encoding="utf-8-sig").splitlines()
+    except FileNotFoundError:
+        print("注意: 拒否語リストが見つかりません", file=sys.stderr)
+        return None
+    words = {line.strip() for line in lines if line.strip()}
+    if not words:
+        return None
+    longest_first = sorted((-len(word), word) for word in words)
+    return re.compile("|".join(re.escape(word) for _, word in longest_first), re.I)
+
+
 def line_matches(text: str, denylist: re.Pattern[str] | None) -> Iterator[tuple[str, str]]:
     for match in MAC.finditer(text):
         if not canonical_mac(match[0]).startswith("00005e0053"):
@@ -81,11 +171,11 @@ def line_matches(text: str, denylist: re.Pattern[str] | None) -> Iterator[tuple[
                 and not USER_UNIT.fullmatch(email)):
             yield "メール", match[0]
     for match in IPV6.finditer(text):
-        if mask_v6(match[0], allow_documentation=True):
+        if sensitive_v6(match[0]):
             yield "IPv6", match[0]
     offsets = wildcard_offsets(text)
     for match in IPV4.finditer(text):
-        if match.start() not in offsets and mask_v4(match[0], allow_documentation=True):
+        if match.start() not in offsets and sensitive_v4(match[0]):
             yield "IPv4", match[0]
     for rule, pattern in (
         ("秘密鍵", PRIVATE_KEY), ("トークン", TOKENS), ("ホームディレクトリ", HOME_PATH),
