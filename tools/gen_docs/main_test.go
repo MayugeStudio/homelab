@@ -22,15 +22,15 @@ const fixtureTopologyStyle = `colors:
   background: "#FFFFFF"
   text: "#222222"
   detail: "#525B56"
-  device_fill: "#FFFFFF"
-  device_border: none
+  icon: "#6A4C9C"
+  line: "#4472C4"
   outside_fill: "#EEEEEE"
   outside_border: none
-  lab_fill: "#DCF5E7"
-  lab_border: "#19804B"
-  network_fill: none
-  network_border: "#19804B"
-  line: "#525B56"
+  networks:
+    - fill: "#F2F8E6"
+      border: "#86B26E"
+    - fill: "#FCEEE4"
+      border: "#E08A56"
 typography:
   font_family: "sans-serif"
   name_size: 12
@@ -38,13 +38,12 @@ typography:
 layout:
   padding: 16
   gap: 24
-  row_gap: 48
+  row_gap: 64
   corner_radius: 8
 lines:
   routing: orthogonal
   width: 1
   frame_width: 1
-  lab_dashed: true
 show:
   ip: true
   cidr: true

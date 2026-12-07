@@ -1,31 +1,36 @@
 # 構成図の見た目。変更後は go run ./tools/gen_docs と go run ./tools/export_diagrams を実行する。
 
-# 色は #RRGGBB。network_fill と各枠線の色は none で消せる。
+# 色は #RRGGBB。枠の塗りと枠線は none で消せる。
 colors:
   background: "#FFFFFF"
   text: "#2C302E"
   detail: "#525B56"
-  device_fill: "#FFFFFF"
-  device_border: none
-  outside_fill: "#F4F5F4"
-  outside_border: none
-  lab_fill: "#DCF5E7"
-  lab_border: "#19804B"
-  network_fill: none
-  network_border: "#19804B"
-  line: "#525B56"
+  icon: "#6A4C9C"           # 機器のアイコン
+  line: "#4472C4"           # 接続線
+  outside_fill: "#F4F5F4"   # ラボの外のネットワークの枠
+  outside_border: "#A9AFAB"
+  # ラボのネットワークの枠。data/network.yml の順に上から使い、足りなければ最初に戻る。
+  networks:
+    - fill: "#F2F8E6"
+      border: "#86B26E"
+    - fill: "#FCEEE4"
+      border: "#E08A56"
+    - fill: "#EAF1FA"
+      border: "#6E97C9"
+    - fill: "#F5EEF8"
+      border: "#A57CBF"
 
 # 書体は優先順。文字の大きさは px。
 typography:
   font_family: "Hiragino Sans, Yu Gothic, Meiryo, sans-serif"
   name_size: 12
-  detail_size: 10
+  detail_size: 11
 
-# 内側の余白、横の間隔、段の間隔、角丸の半径を px で指定する。
+# 枠の内側の余白、横の間隔、段の間隔、角丸の半径を px で指定する。
 layout:
   padding: 16
   gap: 24
-  row_gap: 48
+  row_gap: 64
   corner_radius: 8
 
 # orthogonal は直角に曲がる線。straight は直線。太さは px。
@@ -33,18 +38,17 @@ lines:
   routing: orthogonal
   width: 1
   frame_width: 1
-  lab_dashed: true
 
 # 図に表示する項目。ip は機器のアドレス、cidr はネットワークの範囲。
 show:
   ip: true
   cidr: true
   vlan: true
-  gateway: true
-  dhcp: true
+  gateway: false
+  dhcp: false
   role: false
 
-# unknown の表示名。未確認の接続を点線にする場合は dashed を true にする。
+# 確かめていない接続を破線にするか（dashed）と、凡例に書く言葉（label）。
 unknown:
   label: 要確認
   dashed: true

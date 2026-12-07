@@ -1,103 +1,119 @@
 <!-- 自動生成。編集は data/hardware.yml・data/network.yml・data/topology-style.yml へ。 -->
 <mxfile host="app.diagrams.net">
   <diagram id="page-topology" name="ネットワーク構成">
-    <mxGraphModel dx="1512" dy="1088" grid="1" gridSize="8" page="0" background="#FFFFFF">
+    <mxGraphModel dx="816" dy="695" grid="1" gridSize="8" page="0" background="#FFFFFF">
       <root>
         <mxCell id="0"></mxCell>
         <mxCell id="1" value="枠・凡例" parent="0"></mxCell>
         <mxCell id="layer-main" value="機器とネットワーク" parent="0"></mxCell>
         <mxCell id="layer-edges" value="接続線" parent="0"></mxCell>
-        <mxCell id="zone-outside" value="&lt;div style=&#34;font-weight:700;line-height:1.4&#34;&gt;ラボの外&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F4F5F4;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=8;spacingLeft=14;" vertex="1" parent="layer-main">
-          <mxGeometry x="16" y="136" width="1480" height="224" as="geometry"></mxGeometry>
+        <mxCell id="network-clients" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:2px&#34;&gt;VLAN 10  クライアント&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;10.0.10.0/24&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F2F8E6;strokeColor=#86B26E;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;spacingTop=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
+          <mxGeometry x="16" y="448" width="344" height="144" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="network-home-lan" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;家庭 LAN&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;192.168.1.0/24  ·  GW 192.168.1.1  ·  DHCP 家庭ルーター&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#19804B;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=8;spacingLeft=14;" vertex="1" parent="zone-outside">
-          <mxGeometry x="520" y="40" width="432" height="160" as="geometry"></mxGeometry>
+        <mxCell id="device-desktop" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;デスクトップ PC&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;DHCP&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.workstation;fillColor=#6A4C9C;strokeColor=#FFFFFF;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;spacingTop=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-clients">
+          <mxGeometry x="41" y="32" width="50" height="40" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-home-router" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;家庭ルーター&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;192.168.1.1&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-home-lan">
-          <mxGeometry x="120" y="72" width="192" height="72" as="geometry"></mxGeometry>
+        <mxCell id="device-macbook" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;MacBook&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;DHCP&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.workstation;fillColor=#6A4C9C;strokeColor=#FFFFFF;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;spacingTop=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-clients">
+          <mxGeometry x="146" y="32" width="50" height="40" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-proxmox-old" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;ミニ PC（Proxmox）&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;引退&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="zone-outside">
-          <mxGeometry x="976" y="40" width="192" height="72" as="geometry"></mxGeometry>
+        <mxCell id="device-mgmt-laptop" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;管理用ノート PC&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;DHCP&lt;br&gt;家庭 LAN DHCP&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.workstation;fillColor=#6A4C9C;strokeColor=#FFFFFF;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;spacingTop=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-clients">
+          <mxGeometry x="251" y="32" width="50" height="40" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-proxmox-next" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;後継ミニ PC（Proxmox 予定）&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;導入予定&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="zone-outside">
-          <mxGeometry x="976" y="136" width="240" height="72" as="geometry"></mxGeometry>
+        <mxCell id="network-servers" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:2px&#34;&gt;VLAN 20  サーバー&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;10.0.20.0/24&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FCEEE4;strokeColor=#E08A56;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;spacingTop=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
+          <mxGeometry x="384" y="448" width="416" height="144" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="zone-lab" value="&lt;div style=&#34;font-weight:700;line-height:1.4&#34;&gt;ラボ&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#DCF5E7;strokeColor=#19804B;strokeWidth=1;dashed=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=8;spacingLeft=14;" vertex="1" parent="layer-main">
-          <mxGeometry x="16" y="408" width="1480" height="632" as="geometry"></mxGeometry>
+        <mxCell id="device-pi-cachedns" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;Raspberry Pi&lt;br&gt;（キャッシュ DNS）&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;10.0.20.10&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.server2;fillColor=#6A4C9C;strokeColor=#FFFFFF;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;spacingTop=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-servers">
+          <mxGeometry x="63" y="24" width="26" height="48" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-mikrotik-hex" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;MikroTik hEX&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;家庭 LAN  192.168.1.10&lt;br&gt;MikroTik と C3560 の間  10.0.255.1&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="zone-lab">
-          <mxGeometry x="592" y="40" width="288" height="88" as="geometry"></mxGeometry>
+        <mxCell id="device-pi-git" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;Raspberry Pi&lt;br&gt;（予備）&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;10.0.20.11&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.server2;fillColor=#6A4C9C;strokeColor=#FFFFFF;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;spacingTop=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-servers">
+          <mxGeometry x="201" y="24" width="26" height="48" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="network-transit" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;MikroTik と C3560 の間&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;10.0.255.0/30&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#19804B;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=8;spacingLeft=14;" vertex="1" parent="zone-lab">
-          <mxGeometry x="616" y="176" width="240" height="72" as="geometry"></mxGeometry>
+        <mxCell id="device-pi-log" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;Raspberry Pi&lt;br&gt;（予備）&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;10.0.20.12&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.server2;fillColor=#6A4C9C;strokeColor=#FFFFFF;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;spacingTop=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-servers">
+          <mxGeometry x="333" y="24" width="26" height="48" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-c3560" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;Cisco Catalyst 3560&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;MikroTik と C3560 の間  10.0.255.2&lt;br&gt;クライアント  要確認&lt;br&gt;サーバー  要確認&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="zone-lab">
-          <mxGeometry x="592" y="296" width="288" height="96" as="geometry"></mxGeometry>
+        <mxCell id="device-home-router" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;家庭ルーター&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;192.168.1.1&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.rect;prIcon=router;perimeter=ellipsePerimeter;fillColor=#6A4C9C;strokeColor=#FFFFFF;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
+          <mxGeometry x="348" y="112" width="48" height="48" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="network-clients" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;VLAN 10  クライアント&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;10.0.10.0/24  ·  GW 10.0.10.1  ·  DHCP MikroTik hEX&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#19804B;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=8;spacingLeft=14;" vertex="1" parent="zone-lab">
-          <mxGeometry x="16" y="440" width="656" height="176" as="geometry"></mxGeometry>
+        <mxCell id="device-mikrotik-hex" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;MikroTik hEX&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;192.168.1.10 / 10.0.255.1&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.rect;prIcon=router;perimeter=ellipsePerimeter;fillColor=#6A4C9C;strokeColor=#FFFFFF;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
+          <mxGeometry x="348" y="224" width="48" height="48" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-desktop" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;デスクトップ PC&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;DHCP&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-clients">
-          <mxGeometry x="16" y="72" width="192" height="72" as="geometry"></mxGeometry>
+        <mxCell id="device-c3560" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;Cisco Catalyst 3560&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;10.0.255.2&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.rect;prIcon=l3_switch;fillColor=#6A4C9C;strokeColor=#FFFFFF;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
+          <mxGeometry x="348" y="336" width="48" height="48" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-macbook" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;MacBook&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;DHCP&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-clients">
-          <mxGeometry x="232" y="72" width="192" height="72" as="geometry"></mxGeometry>
+        <mxCell id="internet" value="&lt;div style=&#34;font-weight:400;line-height:1.4&#34;&gt;インターネット&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;ellipse;shape=cloud;fillColor=#FFFFFF;strokeColor=#6A4C9C;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
+          <mxGeometry x="332" y="16" width="80" height="48" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-mgmt-laptop" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;管理用ノート PC&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;クライアント  DHCP&lt;br&gt;家庭 LAN  DHCP&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-clients">
-          <mxGeometry x="448" y="72" width="192" height="88" as="geometry"></mxGeometry>
+        <mxCell id="network-home-lan" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;家庭 LAN&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;192.168.1.0/24&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
+          <mxGeometry x="380" y="172" width="124" height="39" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="network-servers" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;VLAN 20  サーバー&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;10.0.20.0/24  ·  GW 要確認&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#19804B;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=8;spacingLeft=14;" vertex="1" parent="zone-lab">
-          <mxGeometry x="696" y="440" width="768" height="160" as="geometry"></mxGeometry>
+        <mxCell id="network-transit" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;MikroTik と C3560 の間&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;10.0.255.0/30&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
+          <mxGeometry x="380" y="284" width="188" height="39" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-pi-cachedns" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;Raspberry Pi（キャッシュ DNS）&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;10.0.20.10&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-servers">
-          <mxGeometry x="16" y="72" width="272" height="72" as="geometry"></mxGeometry>
+        <mxCell id="line-internet-device-home-router" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="internet" target="device-home-router">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-pi-git" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;Raspberry Pi（予備）&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;10.0.20.11&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-servers">
-          <mxGeometry x="312" y="72" width="208" height="72" as="geometry"></mxGeometry>
+        <mxCell id="line-device-home-router-device-mikrotik-hex" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-home-router" target="device-mikrotik-hex">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-pi-log" value="&lt;div style=&#34;font-weight:700;line-height:1.4;margin-bottom:5px&#34;&gt;Raspberry Pi（予備）&lt;/div&gt;&lt;div style=&#34;font-size:10px;color:#525B56;line-height:1.4&#34;&gt;10.0.20.12&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="network-servers">
-          <mxGeometry x="544" y="72" width="208" height="72" as="geometry"></mxGeometry>
+        <mxCell id="line-device-mikrotik-hex-device-c3560" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-mikrotik-hex" target="device-c3560">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="internet" value="&lt;div style=&#34;font-weight:700;line-height:1.4&#34;&gt;インターネット&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F4F5F4;strokeColor=#525B56;strokeWidth=1;dashed=0;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;ellipse;shape=cloud;" vertex="1" parent="layer-main">
-          <mxGeometry x="448" y="16" width="192" height="72" as="geometry"></mxGeometry>
-        </mxCell>
-        <mxCell id="connection-22" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="layer-edges" source="internet" target="device-home-router">
+        <mxCell id="line-device-c3560-device-desktop" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-desktop">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="544" y="160"></mxPoint>
-              <mxPoint x="544" y="284"></mxPoint>
+              <mxPoint x="372" y="416"></mxPoint>
+              <mxPoint x="82" y="416"></mxPoint>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="connection-23" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;dashed=0;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="layer-edges" source="device-mikrotik-hex" target="network-home-lan">
-          <mxGeometry relative="1" as="geometry"></mxGeometry>
-        </mxCell>
-        <mxCell id="connection-24" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="layer-edges" source="device-mikrotik-hex" target="network-transit">
-          <mxGeometry relative="1" as="geometry"></mxGeometry>
-        </mxCell>
-        <mxCell id="connection-25" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;dashed=0;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="layer-edges" source="device-c3560" target="network-transit">
-          <mxGeometry relative="1" as="geometry"></mxGeometry>
-        </mxCell>
-        <mxCell id="connection-26" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;dashed=1;exitX=0.25;exitY=1;entryX=0.75;entryY=0;" edge="1" parent="layer-edges" source="device-c3560" target="network-clients">
-          <mxGeometry relative="1" as="geometry"></mxGeometry>
-        </mxCell>
-        <mxCell id="connection-27" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;dashed=1;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="layer-edges" source="device-c3560" target="network-servers">
-          <mxGeometry relative="1" as="geometry"></mxGeometry>
-        </mxCell>
-        <mxCell id="legend-unknown-line" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=1;endArrow=none;endFill=0;strokeColor=#525B56;strokeWidth=1;dashed=1;" edge="1" parent="1">
+        <mxCell id="line-device-c3560-device-macbook" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-macbook">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="16" y="1080" as="sourcePoint"></mxPoint>
-            <mxPoint x="48" y="1080" as="targetPoint"></mxPoint>
+            <Array as="points">
+              <mxPoint x="372" y="416"></mxPoint>
+              <mxPoint x="187" y="416"></mxPoint>
+            </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="legend-unknown-label" value="要確認" style="text;align=left;html=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="1">
-          <mxGeometry x="56" y="1064" width="56" height="32" as="geometry"></mxGeometry>
+        <mxCell id="line-device-c3560-device-mgmt-laptop" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-mgmt-laptop">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="372" y="416"></mxPoint>
+              <mxPoint x="292" y="416"></mxPoint>
+            </Array>
+          </mxGeometry>
         </mxCell>
-        <mxCell id="legend-lab-fill" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#DCF5E7;strokeColor=#19804B;dashed=1;" vertex="1" parent="1">
-          <mxGeometry x="136" y="1072" width="24" height="16" as="geometry"></mxGeometry>
+        <mxCell id="line-device-c3560-device-pi-cachedns" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-pi-cachedns">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="372" y="416"></mxPoint>
+              <mxPoint x="460" y="416"></mxPoint>
+            </Array>
+          </mxGeometry>
         </mxCell>
-        <mxCell id="legend-lab-label" value="ラボの範囲" style="text;align=left;html=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="1">
-          <mxGeometry x="168" y="1064" width="80" height="32" as="geometry"></mxGeometry>
+        <mxCell id="line-device-c3560-device-pi-git" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-pi-git">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="372" y="416"></mxPoint>
+              <mxPoint x="598" y="416"></mxPoint>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="line-device-c3560-device-pi-log" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-pi-log">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="372" y="416"></mxPoint>
+              <mxPoint x="730" y="416"></mxPoint>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-unknown-line" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="16" y="663" as="sourcePoint"></mxPoint>
+            <mxPoint x="48" y="663" as="targetPoint"></mxPoint>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-unknown-label" value="要確認" style="text;align=left;verticalAlign=middle;html=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="1">
+          <mxGeometry x="56" y="647" width="56" height="32" as="geometry"></mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>

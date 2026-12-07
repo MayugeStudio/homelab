@@ -4,7 +4,6 @@ import (
 	"encoding/xml"
 	"fmt"
 	"html"
-	"strconv"
 	"strings"
 
 	"homelab/tools/internal/labdata"
@@ -76,9 +75,7 @@ type file struct {
 
 type drawing struct {
 	style
-	cells    []cell
-	position map[string]rect
-	parents  map[string]string
+	cells []cell
 }
 
 func Generate(root string, data labdata.Data) ([]byte, error) {
@@ -86,114 +83,41 @@ func Generate(root string, data labdata.Data) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	diagram := settings.arrange(data)
-	d := drawing{style: settings, position: make(map[string]rect), parents: make(map[string]string), cells: []cell{
+	plan := settings.arrange(data)
+	d := drawing{style: settings, cells: []cell{
 		{ID: "0"},
 		{ID: frames, Value: "枠・凡例", Parent: "0"},
 		{ID: objects, Value: "機器とネットワーク", Parent: "0"},
 		{ID: edges, Value: "接続線", Parent: "0"},
 	}}
-	firstY := settings.Layout.Padding
-	cloud := &box{id: internet, name: "インターネット"}
-	if diagram.gateway != "" {
-		cloud.area = settings.size(cloud, 192)
-		cloud.area.h = max(cloud.area.h, 72)
-		firstY += cloud.area.h + settings.Layout.RowGap
+	for _, a := range plan.areas {
+		d.addArea(a)
 	}
-	regions, width, bottom := settings.place(diagram, firstY)
-	for _, region := range regions {
-		d.addBox(region, objects, rect{})
+	for _, item := range plan.trunk {
+		d.addIcon(item, objects, item.box)
 	}
-	if diagram.gateway != "" {
-		d.addInternetEdge(cloud, diagram.gateway, firstY)
+	if plan.cloud != nil {
+		d.addIcon(plan.cloud, objects, plan.cloud.box)
 	}
-	for _, link := range diagram.links {
-		d.addEdge(link.device, link.network, link.uncertain)
+	for _, l := range plan.labels {
+		d.cells = append(d.cells, cell{ID: l.id, Value: d.html(l.text), Vertex: "1", Parent: objects,
+			Style:    "text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;" + d.fontStyle(),
+			Geometry: &geometry{X: l.box.x, Y: l.box.y, Width: l.box.w, Height: l.box.h, As: "geometry"}})
 	}
-	if diagram.unknown && settings.Unknown.Dashed {
-		d.addLegend(settings.Layout.Padding, grid(bottom-settings.Layout.RowGap/2))
+	for _, e := range plan.edges {
+		d.addEdge(e)
 	}
-	model := graph{DX: width, DY: bottom, Grid: 1, GridSize: 8, Background: settings.Colors.Background, Cells: d.cells}
+	height := plan.height
+	if plan.unknown && settings.Unknown.Dashed {
+		height = d.addLegend(settings.Layout.Padding, plan.height)
+	}
+	model := graph{DX: plan.width, DY: height, Grid: 1, GridSize: 8, Background: settings.Colors.Background, Cells: d.cells}
 	output, err := xml.MarshalIndent(file{Host: "app.diagrams.net", Page: page{ID: "page-topology", Name: "ネットワーク構成", Graph: model}}, "", "  ")
 	if err != nil {
 		return nil, err
 	}
 	header := "<!-- 自動生成。編集は data/hardware.yml・data/network.yml・data/topology-style.yml へ。 -->\n"
 	return append(append([]byte(header), output...), '\n'), nil
-}
-
-func (d *drawing) addInternetEdge(cloud *box, gatewayID string, firstY int) {
-	padding := d.Layout.Padding
-	gateway := d.position[gatewayID]
-	parent := d.parents[gatewayID]
-	outside := d.position["zone-outside"]
-	targetY := gateway.y + gateway.h/2
-	routing := d.edgeStyle(false)
-	cloud.area.x, cloud.area.y = padding, padding
-	var points []point
-	if network, found := d.position[parent]; found && d.parents[parent] == "zone-outside" {
-		// 枠の左の余白を通れるときは、雲をその真上に置く。
-		lane := network.x + min(8, padding/2)
-		zoneLabelRight := outside.x + padding + textWidth("ラボの外", d.Typography.NameSize) + 8
-		if lane > zoneLabelRight && lane-cloud.area.w/2 >= padding {
-			cloud.area.x = grid(lane - cloud.area.w/2)
-			if d.Lines.Routing == "orthogonal" || cloud.area.centerX() == lane {
-				points = []point{{X: lane, Y: network.y - 16}, {X: lane, Y: targetY}}
-			}
-		}
-	}
-	if len(points) == 0 {
-		// すべての枠の左外側を通り、出口の機器の高さで右へ曲がる。
-		cloud.area.x = padding
-		lane := padding - 8
-		turnY := firstY - d.Layout.RowGap/2
-		points = []point{{X: cloud.area.centerX(), Y: turnY}, {X: lane, Y: turnY}, {X: lane, Y: targetY}}
-		routing = "noEdgeStyle=1;" + d.lineStyle(false)
-	}
-	d.addBox(cloud, objects, rect{})
-	d.addEdge(internet, gatewayID, false)
-	edge := &d.cells[len(d.cells)-1]
-	edge.Style = routing + "exitX=0.5;exitY=1;entryX=0;entryY=0.5;"
-	edge.Geometry.Points = &waypoints{As: "points", Points: points}
-}
-
-func (d *drawing) addBox(b *box, parent string, origin rect) {
-	fill, stroke := d.Colors.DeviceFill, d.Colors.DeviceBorder
-	shape := ""
-	align := ""
-	dashed := b.uncertain && d.Unknown.Dashed
-	switch {
-	case b.id == internet:
-		fill, stroke = d.Colors.OutsideFill, d.Colors.Line
-		shape = "ellipse;shape=cloud;"
-	case b.id == "zone-outside":
-		fill, stroke = d.Colors.OutsideFill, d.Colors.OutsideBorder
-		align = d.containerStyle()
-	case b.id == "zone-lab":
-		fill, stroke = d.Colors.LabFill, d.Colors.LabBorder
-		align = d.containerStyle()
-		dashed = d.Lines.LabDashed
-	case strings.HasPrefix(b.id, "network-"):
-		fill, stroke = d.Colors.NetworkFill, d.Colors.NetworkBorder
-		align = d.containerStyle()
-	}
-	style := fmt.Sprintf("rounded=%d;absoluteArcSize=1;arcSize=%d;whiteSpace=wrap;html=1;fillColor=%s;strokeColor=%s;strokeWidth=%d;dashed=%d;%s%s%s",
-		on(d.Layout.CornerRadius > 0), d.Layout.CornerRadius, fill, stroke, d.Lines.FrameWidth, on(dashed), d.fontStyle(), shape, align)
-	if dashed && stroke == "none" && b.uncertain {
-		style += "strokeColor=" + d.Colors.Line + ";"
-	}
-	value := d.label(b)
-	boxArea := b.area
-	d.cells = append(d.cells, cell{ID: b.id, Value: value, Style: style, Vertex: "1", Parent: parent, Geometry: &geometry{
-		X: boxArea.x, Y: boxArea.y, Width: boxArea.w, Height: boxArea.h, As: "geometry",
-	}})
-	boxArea.x += origin.x
-	boxArea.y += origin.y
-	d.position[b.id] = boxArea
-	d.parents[b.id] = parent
-	for _, child := range b.children {
-		d.addBox(child, b.id, boxArea)
-	}
 }
 
 func on(value bool) int {
@@ -203,109 +127,96 @@ func on(value bool) int {
 	return 0
 }
 
-func (d *drawing) containerStyle() string {
-	return fmt.Sprintf("container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingTop=%d;spacingLeft=%d;", d.Layout.Padding/2, d.Layout.Padding-2)
-}
-
 func (d *drawing) fontStyle() string {
 	return fmt.Sprintf("fontFamily=%s;fontSize=%d;fontColor=%s;", d.Typography.FontFamily, d.Typography.NameSize, d.Colors.Text)
 }
 
-func (d *drawing) label(b *box) string {
-	escape := func(value string) string { return strings.ReplaceAll(html.EscapeString(value), "\n", "<br>") }
-	var value strings.Builder
-	margin := ""
-	if len(b.detail) > 0 {
-		margin = ";margin-bottom:5px"
+func (d *drawing) html(t text) string {
+	join := func(lines []string) string {
+		escaped := make([]string, len(lines))
+		for i, line := range lines {
+			escaped[i] = html.EscapeString(line)
+		}
+		return strings.Join(escaped, "<br>")
 	}
-	fmt.Fprintf(&value, "<div style=\"font-weight:700;line-height:1.4%s\">%s</div>", margin, escape(b.name))
-	if len(b.detail) > 0 {
-		fmt.Fprintf(&value, "<div style=\"font-size:%dpx;color:%s;line-height:1.4\">%s</div>", d.Typography.DetailSize, d.Colors.Detail, escape(strings.Join(b.detail, "\n")))
+	weight := 400
+	if t.bold {
+		weight = 700
+	}
+	margin := ""
+	if len(t.details) > 0 {
+		margin = fmt.Sprintf(";margin-bottom:%dpx", textGap)
+	}
+	var value strings.Builder
+	fmt.Fprintf(&value, "<div style=\"font-weight:%d;line-height:1.4%s\">%s</div>", weight, margin, join(t.names))
+	if len(t.details) > 0 {
+		fmt.Fprintf(&value, "<div style=\"font-size:%dpx;color:%s;line-height:1.4\">%s</div>", d.Typography.DetailSize, d.Colors.Detail, join(t.details))
 	}
 	return value.String()
 }
 
-func (d *drawing) edgeStyle(unknown bool) string {
-	routing := "noEdgeStyle=1;"
-	if d.Lines.Routing == "orthogonal" {
-		routing = "edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;"
+// addArea は、ネットワークの枠を描く。名前と範囲は枠の下に書く。
+func (d *drawing) addArea(a *area) {
+	style := fmt.Sprintf("rounded=%d;absoluteArcSize=1;arcSize=%d;whiteSpace=wrap;html=1;fillColor=%s;strokeColor=%s;strokeWidth=%d;"+
+		"container=1;collapsible=0;recursiveResize=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;spacingTop=0;%s",
+		on(d.Layout.CornerRadius > 0), d.Layout.CornerRadius, a.fill, a.border, d.Lines.FrameWidth, d.fontStyle())
+	d.cells = append(d.cells, cell{ID: a.id, Value: d.html(a.text), Style: style, Vertex: "1", Parent: objects,
+		Geometry: &geometry{X: a.box.x, Y: a.box.y, Width: a.box.w, Height: a.box.h, As: "geometry"}})
+	for _, member := range a.members {
+		d.addIcon(member, a.id, member.inner)
 	}
-	return routing + d.lineStyle(unknown)
+}
+
+// addIcon は、機器のアイコンを描く。幹の機器は名前を右に、端末は下に書く。
+func (d *drawing) addIcon(item *icon, parent string, at rect) {
+	position := "verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;spacingTop=0;"
+	if item.aside {
+		position = fmt.Sprintf("labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=%d;", beside-2)
+	}
+	fill, stroke := d.Colors.Icon, d.Colors.Background
+	if item.id == internet {
+		fill, stroke = d.Colors.Background, d.Colors.Icon
+	}
+	style := "sketch=0;html=1;aspect=fixed;pointerEvents=1;" + item.figure.shape +
+		"fillColor=" + fill + ";strokeColor=" + stroke + ";" + position + d.fontStyle()
+	d.cells = append(d.cells, cell{ID: item.id, Value: d.html(item.text), Style: style, Vertex: "1", Parent: parent,
+		Geometry: &geometry{X: at.x, Y: at.y, Width: at.w, Height: at.h, As: "geometry"}})
 }
 
 func (d *drawing) lineStyle(unknown bool) string {
-	return fmt.Sprintf("rounded=%d;endArrow=none;endFill=0;strokeColor=%s;strokeWidth=%d;dashed=%d;",
-		on(d.Layout.CornerRadius > 0), d.Colors.Line, d.Lines.Width, on(unknown && d.Unknown.Dashed))
-}
-
-func sideX(from, to rect) string {
-	switch {
-	case to.centerX() < from.x:
-		return "0.25"
-	case to.centerX() > from.x+from.w:
-		return "0.75"
-	default:
-		return "0.5"
+	routing := "edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;"
+	if d.Lines.Routing == "straight" {
+		routing = "noEdgeStyle=1;"
 	}
+	return routing + fmt.Sprintf("rounded=0;html=1;endArrow=none;endFill=0;strokeColor=%s;strokeWidth=%d;dashed=%d;",
+		d.Colors.Line, d.Lines.Width, on(unknown && d.Unknown.Dashed))
 }
 
-func ports(source, target rect) string {
-	below, above := source.y+source.h <= target.y, target.y+target.h <= source.y
-	if (below || above) && within(source, target.centerX()) && within(target, source.centerX()) {
-		// 上下に重なる箱どうしは、同じ x から縦にまっすぐ結ぶ。
-		// 中心がずれていても、折れ曲がりを作らない。
-		x := (source.centerX() + target.centerX()) / 2
-		exitY, entryY := "1", "0"
-		if above {
-			exitY, entryY = "0", "1"
+// addEdge は、上の機器の下端の中央から、下の機器の上端の中央へ線を引く。
+func (d *drawing) addEdge(e edge) {
+	shape := &geometry{Relative: "1", As: "geometry"}
+	if len(e.points) > 0 {
+		shape.Points = &waypoints{As: "points"}
+		for _, p := range e.points {
+			shape.Points.Points = append(shape.Points.Points, point{X: p.x, Y: p.y})
 		}
-		return "exitX=" + ratio(x-source.x, source.w) + ";exitY=" + exitY + ";entryX=" + ratio(x-target.x, target.w) + ";entryY=" + entryY + ";"
 	}
-	switch {
-	case source.y+source.h <= target.y:
-		return "exitX=" + sideX(source, target) + ";exitY=1;entryX=" + sideX(target, source) + ";entryY=0;"
-	case target.y+target.h <= source.y:
-		return "exitX=" + sideX(source, target) + ";exitY=0;entryX=" + sideX(target, source) + ";entryY=1;"
-	case source.x <= target.x:
-		return "exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
-	default:
-		return "exitX=0;exitY=0.5;entryX=1;entryY=0.5;"
-	}
-}
-
-func within(r rect, x int) bool { return r.x < x && x < r.x+r.w }
-
-func ratio(offset, length int) string {
-	return strconv.FormatFloat(float64(offset)/float64(length), 'f', -1, 64)
-}
-
-func (d *drawing) addEdge(source, target string, unknown bool) {
 	d.cells = append(d.cells, cell{
-		ID: fmt.Sprintf("connection-%d", len(d.cells)), Style: d.edgeStyle(unknown) + ports(d.position[source], d.position[target]),
-		Edge: "1", Parent: edges, Source: source, Target: target, Geometry: &geometry{Relative: "1", As: "geometry"},
+		ID: "line-" + e.source + "-" + e.target, Style: d.lineStyle(e.uncertain) + "exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;",
+		Edge: "1", Parent: edges, Source: e.source, Target: e.target, Geometry: shape,
 	})
 }
 
-func (d *drawing) addLegend(x, y int) {
+// addLegend は、破線の意味を図の左下に書く。凡例の下端を返す。
+func (d *drawing) addLegend(x, y int) int {
 	height := grid(d.Typography.NameSize*2 + 8)
 	lineY := y + height/2
-	labelWidth := grid(textWidth(d.Unknown.Label, d.Typography.NameSize) + 16)
-	legendLabel := func(id, value string, x, width int) cell {
-		return cell{ID: id, Value: html.EscapeString(value), Parent: frames, Vertex: "1",
-			Style: "text;align=left;html=1;" + d.fontStyle(), Geometry: &geometry{X: x, Y: y, Width: width, Height: height, As: "geometry"}}
-	}
 	d.cells = append(d.cells,
-		cell{ID: "legend-unknown-line", Parent: frames, Edge: "1", Style: d.edgeStyle(true),
+		cell{ID: "legend-unknown-line", Parent: frames, Edge: "1", Style: d.lineStyle(true),
 			Geometry: &geometry{Relative: "1", As: "geometry", Endpoints: []point{{X: x, Y: lineY, As: "sourcePoint"}, {X: x + 32, Y: lineY, As: "targetPoint"}}}},
-		legendLabel("legend-unknown-label", d.Unknown.Label, x+40, labelWidth),
+		cell{ID: "legend-unknown-label", Value: html.EscapeString(d.Unknown.Label), Parent: frames, Vertex: "1",
+			Style:    "text;align=left;verticalAlign=middle;html=1;" + d.fontStyle(),
+			Geometry: &geometry{X: x + 40, Y: y, Width: grid(textWidth(d.Unknown.Label, d.Typography.NameSize) + 16), Height: height, As: "geometry"}},
 	)
-	if _, labExists := d.position["zone-lab"]; labExists {
-		x += labelWidth + 64
-		d.cells = append(d.cells,
-			cell{ID: "legend-lab-fill", Parent: frames, Vertex: "1",
-				Style:    fmt.Sprintf("rounded=%d;absoluteArcSize=1;arcSize=%d;fillColor=%s;strokeColor=%s;dashed=%d;", on(d.Layout.CornerRadius > 0), d.Layout.CornerRadius, d.Colors.LabFill, d.Colors.LabBorder, on(d.Lines.LabDashed)),
-				Geometry: &geometry{X: x, Y: lineY - 8, Width: 24, Height: 16, As: "geometry"}},
-			legendLabel("legend-lab-label", "ラボの範囲", x+32, grid(d.Typography.NameSize*5+16)),
-		)
-	}
+	return y + height + d.Layout.Padding
 }

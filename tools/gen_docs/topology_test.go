@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/xml"
 	"maps"
-	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -85,15 +84,19 @@ func TestTopologyFromDeclaredData(t *testing.T) {
 		t.Fatal("自動生成のコメントがありません")
 	}
 	cells := parseDiagram(t, first)
-	for _, item := range []struct {
-		prefix string
-		fields []labdata.Object
-	}{{"device-", data.Devices}, {"network-", data.Networks}} {
-		for _, value := range item.fields {
-			id := item.prefix + value["id"].(string)
-			if _, found := cells[id]; !found {
-				t.Errorf("図にセルがありません: %s", id)
-			}
+	connected := make(map[string]bool)
+	for _, address := range data.Addresses {
+		connected[address["device"].(string)] = true
+	}
+	for _, device := range data.Devices {
+		id := device["id"].(string)
+		if _, found := cells["device-"+id]; found != connected[id] {
+			t.Errorf("アドレスのある機器だけを描きます: %s", id)
+		}
+	}
+	for _, network := range data.Networks {
+		if _, found := cells["network-"+network["id"].(string)]; !found {
+			t.Errorf("図にネットワークがありません: %s", network["id"])
 		}
 	}
 	for id, name := range map[string]string{"1": "枠・凡例", "layer-main": "機器とネットワーク", "layer-edges": "接続線"} {
@@ -101,6 +104,7 @@ func TestTopologyFromDeclaredData(t *testing.T) {
 			t.Errorf("レイヤー %s がありません", name)
 		}
 	}
+	assertLayout(t, cells)
 }
 
 func sampleTopology() labdata.Data {
@@ -143,54 +147,65 @@ func generateTopology(t *testing.T, root string, data labdata.Data) map[string]x
 	return parseDiagram(t, result)
 }
 
-func TestTopologyMultihomedDevice(t *testing.T) {
+func TestTopologyLayout(t *testing.T) {
 	cells := generateTopology(t, newFixture(t).root, sampleTopology())
-	if cells["device-gateway"].Parent != "network-wan" || cells["device-switch"].Parent != "zone-lab" ||
-		cells["network-wan"].Parent != "zone-outside" || cells["device-spare"].Parent != "zone-outside" ||
-		cells["device-client"].Parent != "network-users" {
-		t.Error("機器またはネットワークの枠が違います")
+	// 端末はネットワークの枠に入れ、ネットワークどうしをつなぐ機器は枠の外に置く。
+	for id, parent := range map[string]string{
+		"device-peer": "network-wan", "device-client": "network-users", "device-server": "network-servers",
+		"device-gateway": "layer-main", "device-router": "layer-main", "device-switch": "layer-main",
+	} {
+		if cells[id].Parent != parent {
+			t.Errorf("%s の置き場所が違います: %s", id, cells[id].Parent)
+		}
 	}
-	client := cells["device-client"].Value
-	if !strings.Contains(client, "wan  DHCP") || !strings.Contains(client, "users  DHCP") {
-		t.Errorf("端末の接続先がありません: %s", client)
+	if _, found := cells["device-spare"]; found {
+		t.Error("アドレスのない機器を描いています")
 	}
-	var uncertain []string
-	internetConnected := false
+	if transit := cells["network-transit"]; !strings.HasPrefix(transit.Style, "text;") || !strings.Contains(transit.Value, "198.51.100.0/24") {
+		t.Errorf("機器どうしを結ぶだけのネットワークを、線の横に書いていません: %v", transit)
+	}
+	for _, id := range []string{"network-wan", "network-users", "network-servers"} {
+		if !strings.Contains(cells[id].Style, "container=1") {
+			t.Errorf("%s を枠で描いていません", id)
+		}
+	}
+	if client := cells["device-client"].Value; !strings.Contains(client, "DHCP<br>wan DHCP") {
+		t.Errorf("端末のもう 1 つの接続先がありません: %s", client)
+	}
+	if value := cells["device-switch"].Value; !strings.Contains(value, "198.51.100.2") || strings.Contains(value, "要確認") {
+		t.Errorf("確かめたアドレスだけを書きます: %s", value)
+	}
+	lines := make(map[[2]string]bool)
 	for _, cell := range cells {
-		if cell.Source == "internet" && cell.Target == "device-gateway" {
-			internetConnected = true
-		}
-		if cell.Source == "device-switch" && strings.Contains(cell.Style, "dashed=1") {
-			uncertain = append(uncertain, cell.Target)
-		}
-		if cell.Source == "device-client" || cell.Target == "device-client" {
-			t.Errorf("端末の接続が線で描かれています: %s", cell.ID)
+		if cell.Source != "" {
+			lines[[2]string{cell.Source, cell.Target}] = strings.Contains(cell.Style, "dashed=1")
 		}
 	}
-	slices.Sort(uncertain)
-	if !internetConnected || !slices.Equal(uncertain, []string{"network-servers", "network-users"}) {
-		t.Fatalf("インターネットへの接続または未確認の接続が違います: %v", uncertain)
+	want := map[[2]string]bool{
+		{"internet", "device-gateway"}: false, {"device-gateway", "device-peer"}: false,
+		{"device-gateway", "device-router"}: false, {"device-router", "device-switch"}: false,
+		{"device-switch", "device-client"}: true, {"device-switch", "device-server"}: true,
 	}
-	if !strings.Contains(cells["device-switch"].Value, "要確認") || strings.Contains(cells["network-servers"].Value, "DHCP") {
-		t.Error("unknown と null の表示が違います")
+	if !maps.Equal(lines, want) {
+		t.Errorf("線が違います。true は破線\n得た値: %v\n期待値: %v", lines, want)
 	}
-	ordered := []string{"network-wan", "device-router", "network-transit", "device-switch", "network-users"}
+	ordered := []string{"internet", "device-gateway", "device-router", "device-switch", "network-users"}
 	for i := 0; i+1 < len(ordered); i++ {
 		upper, lower := absoluteGeometry(cells, ordered[i]), absoluteGeometry(cells, ordered[i+1])
 		if upper.Y+upper.Height >= lower.Y {
-			t.Errorf("接続をたどる順に並んでいません: %s, %s", ordered[i], ordered[i+1])
+			t.Errorf("接続をたどる順に、上から並んでいません: %s, %s", ordered[i], ordered[i+1])
 		}
 	}
-	assertClearConnections(t, cells, 16, "")
+	if cells["legend-unknown-label"].Value != "要確認" {
+		t.Error("破線の凡例がありません")
+	}
+	assertLayout(t, cells)
 }
 
-// 縦に並ぶ箱を結ぶ線は、箱の幅によらず、折れ曲がらずにまっすぐ通る。
-func TestTopologyStackedLinesAreStraight(t *testing.T) {
+// インターネットから幹の機器までは、名前の長さによらず、まっすぐな 1 本の線で結ぶ。
+func TestTopologyTrunkIsStraight(t *testing.T) {
 	root := newFixture(t).root
-	stacked := map[[2]string]bool{
-		{"device-router", "network-wan"}: true, {"device-router", "network-transit"}: true,
-		{"device-switch", "network-transit"}: true,
-	}
+	trunk := []string{"internet", "device-gateway", "device-router", "device-switch"}
 	for length := 1; length <= 30; length++ {
 		data := sampleTopology()
 		for _, device := range data.Devices {
@@ -199,33 +214,50 @@ func TestTopologyStackedLinesAreStraight(t *testing.T) {
 			}
 		}
 		cells := generateTopology(t, root, data)
-		found := 0
-		for _, edge := range cells {
-			if !stacked[[2]string{edge.Source, edge.Target}] {
-				continue
+		for i := 0; i+1 < len(trunk); i++ {
+			upper, lower := absoluteGeometry(cells, trunk[i]), absoluteGeometry(cells, trunk[i+1])
+			if 2*upper.X+upper.Width != 2*lower.X+lower.Width {
+				t.Errorf("名前の長さ %d: %s と %s の中心がずれています", length, trunk[i], trunk[i+1])
 			}
-			found++
-			start, end := edgeX(t, cells, edge, edge.Source, "exit"), edgeX(t, cells, edge, edge.Target, "entry")
-			if math.Abs(start-end) > 0.01 {
-				t.Errorf("名前の長さ %d: %s → %s の線が曲がります（%.2f と %.2f）", length, edge.Source, edge.Target, start, end)
+			if edge := cells["line-"+trunk[i]+"-"+trunk[i+1]]; len(edge.Geometry.Points) > 0 {
+				t.Errorf("名前の長さ %d: %s の線が折れ曲がります", length, edge.ID)
 			}
 		}
-		if found != len(stacked) {
-			t.Fatalf("名前の長さ %d: 縦に並ぶ線が %d 本しかありません", length, found)
-		}
+		assertLayout(t, cells)
 	}
 }
 
-func edgeX(t *testing.T, cells map[string]xmlCell, edge xmlCell, id, key string) float64 {
-	t.Helper()
-	area := absoluteGeometry(cells, id)
-	_, rest, _ := strings.Cut(edge.Style, key+"X=")
-	value, _, _ := strings.Cut(rest, ";")
-	ratio, err := strconv.ParseFloat(value, 64)
-	if err != nil {
-		t.Fatalf("%s の接続位置を読めません: %s", edge.ID, edge.Style)
+// 1 台の機器の先に、機器どうしを結ぶネットワークが枝分かれしても、文字と線が重ならない。
+func TestTopologyBranches(t *testing.T) {
+	root := newFixture(t).root
+	for branches := 2; branches <= 3; branches++ {
+		data := sampleTopology()
+		for i := 2; i <= branches; i++ {
+			id := strconv.Itoa(i)
+			data.Devices = append(data.Devices,
+				labdata.Object{"id": "switch" + id, "name": "switch" + id, "category": "switch", "in_lab": true},
+				labdata.Object{"id": "client" + id, "name": "client" + id, "category": "client", "in_lab": true})
+			data.Networks = append(data.Networks,
+				labdata.Object{"id": "transit" + id, "name": "transit" + id, "cidr": "198.51.100." + id + "/32", "in_lab": true},
+				labdata.Object{"id": "users" + id, "name": "users" + id, "cidr": "203.0.113." + id + "/32", "in_lab": true})
+			data.Addresses = append(data.Addresses,
+				labdata.Object{"device": "router", "network": "transit" + id, "ip": "198.51.100." + id},
+				labdata.Object{"device": "switch" + id, "network": "transit" + id, "ip": "unknown"},
+				labdata.Object{"device": "switch" + id, "network": "users" + id, "ip": "203.0.113." + id},
+				labdata.Object{"device": "client" + id, "network": "users" + id, "ip": "dhcp"})
+		}
+		cells := generateTopology(t, root, data)
+		for i := 2; i <= branches; i++ {
+			id := strconv.Itoa(i)
+			if label := cells["network-transit"+id]; !strings.HasPrefix(label.Style, "text;") {
+				t.Errorf("枝 %d 本: transit%s を線の横に書いていません", branches, id)
+			}
+			if edge := cells["line-device-router-device-switch"+id]; !strings.Contains(edge.Style, "dashed=1") {
+				t.Errorf("枝 %d 本: 確かめていない接続が破線になっていません: %s", branches, edge.ID)
+			}
+		}
+		assertLayout(t, cells)
 	}
-	return float64(area.X) + float64(area.Width)*ratio
 }
 
 func TestTopologyMemberNetworkUsesAddressOrder(t *testing.T) {
@@ -245,38 +277,37 @@ func TestTopologyMemberNetworkUsesAddressOrder(t *testing.T) {
 	}
 }
 
-func TestTopologyInternetRoute(t *testing.T) {
+func TestTopologyGatewayAndRouting(t *testing.T) {
 	f := newFixture(t)
 	const path = "data/topology-style.yml"
 	base := string(read(t, f.root, path))
-	for _, config := range []struct {
-		name, gateway, routing string
-		padding                int
-	}{
-		{"outside", "gateway", "orthogonal", 16},
-		{"straight", "gateway", "straight", 8},
-		{"inside", "router", "orthogonal", 16},
-		{"inside-member", "client", "straight", 8},
+	for _, config := range []struct{ name, gateway, routing string }{
+		{"outside", "gateway", "orthogonal"},
+		{"straight", "gateway", "straight"},
+		{"inside", "router", "orthogonal"},
+		{"member", "client", "orthogonal"},
+		{"none", "", "orthogonal"},
 	} {
 		t.Run(config.name, func(t *testing.T) {
-			settings := strings.NewReplacer("routing: orthogonal", "routing: "+config.routing,
-				"padding: 16", "padding: "+strconv.Itoa(config.padding)).Replace(base)
-			write(t, f.root, path, []byte(settings))
+			write(t, f.root, path, []byte(strings.Replace(base, "routing: orthogonal", "routing: "+config.routing, 1)))
 			data := sampleTopology()
 			data.InternetGateway = config.gateway
 			cells := generateTopology(t, f.root, data)
-			if config.gateway == "gateway" && cells["device-gateway"].Geometry.X >= cells["device-peer"].Geometry.X {
-				t.Error("出口の機器が枠の先頭にありません")
+			if _, found := cells["internet"]; found != (config.gateway != "") {
+				t.Fatal("インターネットの雲の有無が違います")
 			}
-			if config.name == "inside" || config.name == "inside-member" {
-				for _, edge := range cells {
-					if edge.Source == "internet" {
-						outside := absoluteGeometry(cells, "zone-outside")
-						assertClearRoute(t, cells, edge, map[string]xmlGeometry{"zone-outside": outside})
-					}
+			for _, cell := range cells {
+				if cell.Source == "internet" && cell.Target != "device-"+config.gateway {
+					t.Errorf("インターネットからの線の先が違います: %s", cell.Target)
+				}
+				if cell.Source != "" && config.routing == "straight" && (len(cell.Geometry.Points) > 0 || !strings.Contains(cell.Style, "noEdgeStyle=1")) {
+					t.Errorf("直線の設定が線に反映されていません: %s", cell.ID)
 				}
 			}
-			assertClearConnections(t, cells, config.padding, "internet")
+			// 端末を出口にしたときは、雲から端末への線を draw.io に任せる。
+			if config.gateway != "client" {
+				assertLayout(t, cells)
+			}
 		})
 	}
 }
@@ -290,69 +321,59 @@ func absoluteGeometry(cells map[string]xmlCell, id string) xmlGeometry {
 	return area
 }
 
-func assertClearConnections(t *testing.T, cells map[string]xmlCell, padding int, source string) {
+// assertLayout は、線がほかのアイコンや文字の上を通らないことと、
+// 枠どうし・アイコンどうしが重ならず、アイコンが枠からはみ出さないことを確かめる。
+func assertLayout(t *testing.T, cells map[string]xmlCell) {
 	t.Helper()
+	overlap := func(a, b xmlGeometry) bool {
+		return a.X < b.X+b.Width && b.X < a.X+a.Width && a.Y < b.Y+b.Height && b.Y < a.Y+a.Height
+	}
 	obstacles := make(map[string]xmlGeometry)
+	frames := make(map[string]xmlGeometry)
 	for id, cell := range cells {
-		area := absoluteGeometry(cells, id)
 		switch {
-		case strings.HasPrefix(id, "device-"):
-			obstacles[id] = area
-		case strings.HasPrefix(id, "network-"), strings.HasPrefix(id, "zone-"):
-			// 試験の名前はセル ID と同じ。枠の見出しの幅と高さには余裕を持たせる。
-			area.X += padding - 2
-			area.Y += padding / 2
-			area.Width = 12 * len(strings.SplitN(id, "-", 2)[1])
-			area.Height = 18
-			obstacles[id] = area
-			if strings.HasPrefix(id, "network-") {
-				obstacles[id+"-frame"] = absoluteGeometry(cells, cell.ID)
+		case strings.Contains(cell.Style, "container=1"):
+			frames[id] = absoluteGeometry(cells, id)
+		case strings.HasPrefix(id, "device-"), strings.HasPrefix(id, "network-"), id == "internet":
+			obstacles[id] = absoluteGeometry(cells, id)
+		}
+	}
+	for _, group := range []map[string]xmlGeometry{obstacles, frames} {
+		ids := slices.Sorted(maps.Keys(group))
+		for i := range ids {
+			for _, other := range ids[i+1:] {
+				if overlap(group[ids[i]], group[other]) {
+					t.Errorf("%s と %s が重なります", ids[i], other)
+				}
+			}
+		}
+	}
+	for id, cell := range cells {
+		if frame, found := frames[cell.Parent]; found {
+			g := cell.Geometry
+			if g.X < 0 || g.Y < 0 || g.X+g.Width > frame.Width || g.Y+g.Height > frame.Height {
+				t.Errorf("%s が枠 %s からはみ出します", id, cell.Parent)
 			}
 		}
 	}
 	for _, edge := range cells {
-		if edge.Source == "" || edge.Target == "" || (source != "" && edge.Source != source) {
+		if edge.Source == "" || strings.Contains(edge.Style, "noEdgeStyle=1") {
 			continue
 		}
-		clearance := maps.Clone(obstacles)
-		for _, terminal := range []string{edge.Source, edge.Target} {
-			delete(clearance, terminal)
-			// 端点の属する枠に線が入るのは正常。枠の見出しは検査に残す。
-			delete(clearance, cells[terminal].Parent+"-frame")
-			delete(clearance, terminal+"-frame")
-		}
-		assertClearRoute(t, cells, edge, clearance)
-	}
-}
-
-func assertClearRoute(t *testing.T, cells map[string]xmlCell, edge xmlCell, obstacles map[string]xmlGeometry) {
-	t.Helper()
-	port := func(id, key string) xmlPoint {
-		area := absoluteGeometry(cells, id)
-		ratio := func(axis string) float64 {
-			_, rest, _ := strings.Cut(edge.Style, key+axis+"=")
-			value, _, _ := strings.Cut(rest, ";")
-			n, err := strconv.ParseFloat(value, 64)
-			if err != nil {
-				t.Fatalf("%s の接続位置を読めません: %s", edge.ID, edge.Style)
+		source, target := absoluteGeometry(cells, edge.Source), absoluteGeometry(cells, edge.Target)
+		path := append([]xmlPoint{{source.X + source.Width/2, source.Y + source.Height}}, edge.Geometry.Points...)
+		path = append(path, xmlPoint{target.X + target.Width/2, target.Y})
+		for i := 0; i+1 < len(path); i++ {
+			a, b := path[i], path[i+1]
+			if a.X != b.X && a.Y != b.Y {
+				t.Errorf("%s の線が斜めになります（%v から %v）", edge.ID, a, b)
+				continue
 			}
-			return n
-		}
-		return xmlPoint{area.X + int(float64(area.Width)*ratio("X")), area.Y + int(float64(area.Height)*ratio("Y"))}
-	}
-	start, end := port(edge.Source, "exit"), port(edge.Target, "entry")
-	points := []xmlPoint{start}
-	if len(edge.Geometry.Points) > 0 {
-		points = append(points, edge.Geometry.Points...)
-	}
-	points = append(points, end)
-	for i := 0; i+1 < len(points); i++ {
-		a, b := points[i], points[i+1]
-		// 折れ点のない直交線は、Draw.io が通りうる端点間の範囲を検査する。
-		for id, box := range obstacles {
-			if min(a.X, b.X) < box.X+box.Width && max(a.X, b.X) > box.X &&
-				min(a.Y, b.Y) < box.Y+box.Height && max(a.Y, b.Y) > box.Y {
-				t.Errorf("%s → %s の線が %s と重なります", edge.Source, edge.Target, id)
+			for id, box := range obstacles {
+				if id != edge.Source && id != edge.Target &&
+					min(a.X, b.X) < box.X+box.Width && max(a.X, b.X) > box.X && min(a.Y, b.Y) < box.Y+box.Height && max(a.Y, b.Y) > box.Y {
+					t.Errorf("%s の線が %s と重なります", edge.ID, id)
+				}
 			}
 		}
 	}
@@ -379,31 +400,45 @@ func TestTopologySettingsAndCheck(t *testing.T) {
 	if !bytes.Equal(read(t, f.root, topology.Path), []byte("stale\n")) {
 		t.Error("--check が図を書き換えました")
 	}
-	invalid := bytes.Replace(defaults, []byte("name_size: 12"), []byte("name_size: 0"), 1)
-	write(t, f.root, stylePath, invalid)
-	_, err = generate(f.root, false)
-	expectErrors(t, err, "data/topology-style.yml: typography.name_size: 下限を下回っています")
-	if !bytes.Equal(read(t, f.root, topology.Path), []byte("stale\n")) {
-		t.Error("設定の検査が失敗した後に図を書き換えました")
+	for _, invalid := range []struct{ from, to, message string }{
+		{"name_size: 12", "name_size: 0", "data/topology-style.yml: typography.name_size: 下限を下回っています"},
+		{"  networks:\n    - fill: \"#F2F8E6\"\n      border: \"#86B26E\"\n    - fill: \"#FCEEE4\"\n      border: \"#E08A56\"\n", "  networks: []\n",
+			"data/topology-style.yml: colors.networks: 項目が足りません"},
+	} {
+		changed := bytes.Replace(defaults, []byte(invalid.from), []byte(invalid.to), 1)
+		if bytes.Equal(changed, defaults) {
+			t.Fatalf("試験用の設定を書き換えられません: %s", invalid.from)
+		}
+		write(t, f.root, stylePath, changed)
+		_, err = generate(f.root, false)
+		expectErrors(t, err, invalid.message)
+		if !bytes.Equal(read(t, f.root, topology.Path), []byte("stale\n")) {
+			t.Error("設定の検査が失敗した後に図を書き換えました")
+		}
 	}
-	settings := strings.NewReplacer("ip: true", "ip: false", "vlan: true", "vlan: false",
-		"routing: orthogonal", "routing: straight", "label: 要確認", "label: 未調査", "\n  dashed: true", "\n  dashed: false",
-		"device_fill: \"#FFFFFF\"", "device_fill: \"#E0FBFF\"").Replace(string(defaults))
-	write(t, f.root, stylePath, []byte(settings))
-	if _, err := generate(f.root, false); err != nil {
-		t.Fatal(err)
-	}
-	cells := parseDiagram(t, read(t, f.root, topology.Path))
-	if cell := cells["device-sample-router"]; !strings.Contains(cell.Style, "fillColor=#E0FBFF") ||
-		strings.Contains(cell.Value, "192.0.2.1") || !strings.Contains(cell.Value, "未調査") {
-		t.Errorf("変更した色、IP の表示、未確認の表示名が図に反映されていません: %v", cell)
-	}
-	if cell := cells["network-sample-side"]; strings.Contains(cell.Value, "VLAN") || strings.Contains(cell.Value, "DHCP") || strings.Contains(cell.Value, "GW ") {
-		t.Errorf("非表示の項目が図にあります: %v", cell)
-	}
-	for _, cell := range cells {
-		if cell.Target == "network-sample-side" && (strings.Contains(cell.Style, "dashed=1") || !strings.Contains(cell.Style, "noEdgeStyle=1")) {
-			t.Errorf("変更した線種が図に反映されていません: %v", cell)
+	for _, dashed := range []bool{true, false} {
+		replacements := []string{"ip: true", "ip: false", "vlan: true", "vlan: false", "routing: orthogonal", "routing: straight",
+			"label: 要確認", "label: 未調査", "icon: \"#6A4C9C\"", "icon: \"#123456\""}
+		if !dashed {
+			replacements = append(replacements, "\n  dashed: true", "\n  dashed: false")
+		}
+		write(t, f.root, stylePath, []byte(strings.NewReplacer(replacements...).Replace(string(defaults))))
+		if _, err := generate(f.root, false); err != nil {
+			t.Fatal(err)
+		}
+		cells := parseDiagram(t, read(t, f.root, topology.Path))
+		if cell := cells["device-sample-router"]; !strings.Contains(cell.Style, "fillColor=#123456") || strings.Contains(cell.Value, "192.0.2.1") {
+			t.Errorf("変更した色と IP の表示が図に反映されていません: %v", cell)
+		}
+		if cell := cells["network-sample-side"]; strings.Contains(cell.Value, "VLAN") || strings.Contains(cell.Value, "DHCP") || strings.Contains(cell.Value, "GW ") {
+			t.Errorf("非表示の項目が図にあります: %v", cell)
+		}
+		edge := cells["line-device-sample-router-network-sample-side"]
+		if strings.Contains(edge.Style, "dashed=1") != dashed || !strings.Contains(edge.Style, "noEdgeStyle=1") {
+			t.Errorf("dashed=%v: 変更した線種が図に反映されていません: %v", dashed, edge)
+		}
+		if legend, found := cells["legend-unknown-label"]; found != dashed || (dashed && legend.Value != "未調査") {
+			t.Errorf("dashed=%v: 凡例が設定と合いません: %v", dashed, legend)
 		}
 	}
 }

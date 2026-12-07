@@ -137,6 +137,7 @@ var schemaMessages = map[string]string{
 	"enum":                 "許可された値を指定してください",
 	"maximum":              "上限を超えています",
 	"minimum":              "下限を下回っています",
+	"minItems":             "項目が足りません",
 	"minLength":            "空の文字列は指定できません",
 	"pattern":              "指定の形式と一致しません",
 	"required":             "必須項目がありません",
