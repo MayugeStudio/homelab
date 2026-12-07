@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"maps"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -181,6 +182,50 @@ func TestTopologyMultihomedDevice(t *testing.T) {
 		}
 	}
 	assertClearConnections(t, cells, 16, "")
+}
+
+// 縦に並ぶ箱を結ぶ線は、箱の幅によらず、折れ曲がらずにまっすぐ通る。
+func TestTopologyStackedLinesAreStraight(t *testing.T) {
+	root := newFixture(t).root
+	stacked := map[[2]string]bool{
+		{"device-router", "network-wan"}: true, {"device-router", "network-transit"}: true,
+		{"device-switch", "network-transit"}: true,
+	}
+	for length := 1; length <= 30; length++ {
+		data := sampleTopology()
+		for _, device := range data.Devices {
+			if device["id"] == "router" {
+				device["name"] = strings.Repeat("あ", length)
+			}
+		}
+		cells := generateTopology(t, root, data)
+		found := 0
+		for _, edge := range cells {
+			if !stacked[[2]string{edge.Source, edge.Target}] {
+				continue
+			}
+			found++
+			start, end := edgeX(t, cells, edge, edge.Source, "exit"), edgeX(t, cells, edge, edge.Target, "entry")
+			if math.Abs(start-end) > 0.01 {
+				t.Errorf("名前の長さ %d: %s → %s の線が曲がります（%.2f と %.2f）", length, edge.Source, edge.Target, start, end)
+			}
+		}
+		if found != len(stacked) {
+			t.Fatalf("名前の長さ %d: 縦に並ぶ線が %d 本しかありません", length, found)
+		}
+	}
+}
+
+func edgeX(t *testing.T, cells map[string]xmlCell, edge xmlCell, id, key string) float64 {
+	t.Helper()
+	area := absoluteGeometry(cells, id)
+	_, rest, _ := strings.Cut(edge.Style, key+"X=")
+	value, _, _ := strings.Cut(rest, ";")
+	ratio, err := strconv.ParseFloat(value, 64)
+	if err != nil {
+		t.Fatalf("%s の接続位置を読めません: %s", edge.ID, edge.Style)
+	}
+	return float64(area.X) + float64(area.Width)*ratio
 }
 
 func TestTopologyMemberNetworkUsesAddressOrder(t *testing.T) {

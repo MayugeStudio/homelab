@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"html"
+	"strconv"
 	"strings"
 
 	"homelab/tools/internal/labdata"
@@ -249,6 +250,17 @@ func sideX(from, to rect) string {
 }
 
 func ports(source, target rect) string {
+	below, above := source.y+source.h <= target.y, target.y+target.h <= source.y
+	if (below || above) && within(source, target.centerX()) && within(target, source.centerX()) {
+		// 上下に重なる箱どうしは、同じ x から縦にまっすぐ結ぶ。
+		// 中心がずれていても、折れ曲がりを作らない。
+		x := (source.centerX() + target.centerX()) / 2
+		exitY, entryY := "1", "0"
+		if above {
+			exitY, entryY = "0", "1"
+		}
+		return "exitX=" + ratio(x-source.x, source.w) + ";exitY=" + exitY + ";entryX=" + ratio(x-target.x, target.w) + ";entryY=" + entryY + ";"
+	}
 	switch {
 	case source.y+source.h <= target.y:
 		return "exitX=" + sideX(source, target) + ";exitY=1;entryX=" + sideX(target, source) + ";entryY=0;"
@@ -259,6 +271,12 @@ func ports(source, target rect) string {
 	default:
 		return "exitX=0;exitY=0.5;entryX=1;entryY=0.5;"
 	}
+}
+
+func within(r rect, x int) bool { return r.x < x && x < r.x+r.w }
+
+func ratio(offset, length int) string {
+	return strconv.FormatFloat(float64(offset)/float64(length), 'f', -1, 64)
 }
 
 func (d *drawing) addEdge(source, target string, unknown bool) {

@@ -43,6 +43,10 @@ type topology struct {
 
 func grid(value int) int { return (value + 7) / 8 * 8 }
 
+// grid16 は、箱の幅を 16 の倍数にそろえる。幅の半分が 8 の倍数になるので、
+// 中央にそろえて縦に並べた箱の中心が、8px の格子の上で一致する。
+func grid16(value int) int { return (value + 15) / 16 * 16 }
+
 func textWidth(text string, size int) int {
 	widest := 0
 	for _, line := range strings.Split(text, "\n") {
@@ -71,7 +75,7 @@ func (s style) size(b *box, minimum int) rect {
 		width = max(width, textWidth(detail, s.Typography.DetailSize))
 		height += (strings.Count(detail, "\n") + 1) * detailLine
 	}
-	return rect{w: grid(max(minimum, width+2*s.Layout.Padding+8)), h: grid(height + 2*s.Layout.Padding)}
+	return rect{w: grid16(max(minimum, width+2*s.Layout.Padding+8)), h: grid(height + 2*s.Layout.Padding)}
 }
 
 func (s style) shown(value any) string {
@@ -326,7 +330,7 @@ func (s style) placeMembers(parent *box) {
 	y := parent.area.h
 	for row := range slices.Chunk(parent.children, 3) {
 		width, height := rowSize(row, gap)
-		parent.area.w = max(parent.area.w, width+2*padding)
+		parent.area.w = grid16(max(parent.area.w, width+2*padding))
 		for _, child := range row {
 			child.area.y = y
 		}
