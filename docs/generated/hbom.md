@@ -16,7 +16,7 @@
 | Raspberry Pi（ログ・権威 DNS） | ログ収集と権威 DNS | server | Raspberry Pi | 要確認 | 要確認 | 要確認 | 要確認 | 要確認 | ラボ内 | — |
 | デスクトップ PC | 作業用（VLAN10） | client | 要確認 | 要確認 | 要確認 | 要確認 | 要確認 | Linux（推定） | ラボ内 | — |
 | MacBook | 作業用（VLAN10） | client | Apple | 要確認 | 要確認 | 要確認 | 要確認 | macOS | ラボ内 | — |
-| 管理用ノート PC | 管理と作業（いまは家庭 LAN 側） | client | 要確認 | 要確認 | 要確認 | 要確認 | 要確認 | Windows 11 | ラボ外 | — |
+| 管理用ノート PC | 管理と作業（VLAN10。家庭 LAN の Wi-Fi にもつながる） | client | 要確認 | 要確認 | 要確認 | 要確認 | 要確認 | Windows 11 | ラボ内 | — |
 
 ## 導入予定
 

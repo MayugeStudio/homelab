@@ -15,5 +15,5 @@
 ## 足し方
 
 - フォルダ名は `YYYY-MM-DD-テーマ` にし、中に `index.md` と `diagrams/` を置く
-- 図は draw.io で作り、`python -m tools.export_diagrams` で `diagrams/exports/` に SVG を書き出す
+- 図は draw.io で作り、`go run ./tools/export_diagrams` で `diagrams/exports/` に SVG を書き出す
 - その日の状態を残すものなので、あとから中身を書き換えない。分かったことが変わったら、新しい日付で足す

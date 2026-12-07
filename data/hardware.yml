@@ -123,7 +123,7 @@ devices:
   - id: mgmt-laptop
     name: 管理用ノート PC
     category: client
-    role: 管理と作業（いまは家庭 LAN 側）
+    role: 管理と作業（VLAN10。家庭 LAN の Wi-Fi にもつながる）
     vendor: unknown
     model: unknown
     cpu: unknown
@@ -132,7 +132,7 @@ devices:
     interfaces: unknown
     os: Windows 11
     status: active
-    in_lab: false
+    in_lab: true
 
   - id: proxmox-old
     name: ミニ PC（Proxmox）

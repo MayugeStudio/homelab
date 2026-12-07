@@ -17,7 +17,7 @@ networks:
     gateway: 192.168.1.1
     dhcp_server: home-router
     in_lab: false
-    notes: ラボの外側。管理用ノート PC はいまここにいる
+    notes: ラボの外側。管理用ノート PC は、Wi-Fi でここにもつながる
 
   - id: transit
     name: MikroTik と C3560 の間
@@ -32,8 +32,8 @@ networks:
     name: クライアント
     cidr: 10.0.10.0/24
     vlan: 10
-    gateway: unknown        # C3560 の SVI と推定
-    dhcp_server: unknown    # C3560 自身か、MikroTik へのリレーか
+    gateway: 10.0.10.1      # 2026-12-07 に DHCP で配られた値。C3560 の SVI と推定
+    dhcp_server: mikrotik-hex  # 2026-12-07 に、DHCP サーバーが 10.0.255.1 だった。C3560 が中継していると推定
     in_lab: true
     notes: 作業用の PC を置く
 
@@ -52,8 +52,9 @@ addresses:
     ip: 192.168.1.1
 
   - device: mgmt-laptop
-    network: home-lan
+    network: clients
     ip: dhcp
+    notes: 有線。2026-12-07 につないだ
 
   - device: mikrotik-hex
     network: home-lan
