@@ -113,7 +113,7 @@ func (s style) networkBox(network labdata.Object, names map[string]string) *box 
 	return b
 }
 
-func (s style) deviceBox(device labdata.Object, addresses []labdata.Object, networkNames map[string]string, multiple bool) *box {
+func (s style) deviceBox(device labdata.Object, addresses []labdata.Object, networkNames map[string]string, multiple, embedded bool) *box {
 	b := &box{id: "device-" + device["id"].(string), name: device["name"].(string)}
 	if s.Show.Role && device["role"] != nil {
 		b.detail = append(b.detail, s.shown(device["role"]))
@@ -126,14 +126,20 @@ func (s style) deviceBox(device labdata.Object, addresses []labdata.Object, netw
 	}
 	for _, address := range addresses {
 		unknown := address["ip"] == "unknown"
-		if !s.Show.IP && !unknown {
-			continue
+		var details string
+		if s.Show.IP || unknown {
+			details = s.shown(address["ip"])
 		}
-		details := s.shown(address["ip"])
-		if multiple {
-			details = networkNames[address["network"].(string)] + "  " + details
+		if multiple && (details != "" || embedded) {
+			name := networkNames[address["network"].(string)]
+			if details != "" {
+				name += "  " + details
+			}
+			details = name
 		}
-		b.detail = append(b.detail, details)
+		if details != "" {
+			b.detail = append(b.detail, details)
+		}
 	}
 	b.area = s.size(b, 192)
 	return b
@@ -169,7 +175,15 @@ func connections(data labdata.Data) (map[string][]labdata.Object, map[string][]*
 	return byDevice, grouped, links, adjacency
 }
 
-func depths(data labdata.Data, adjacency map[string][]string, gateway string) map[string]int {
+func connectsNetworks(device labdata.Object) bool {
+	return device["category"] == "router" || device["category"] == "switch"
+}
+
+func depths(data labdata.Data, adjacency map[string][]string, gateway, gatewayNetwork string) map[string]int {
+	terminal := make(map[string]bool)
+	for _, device := range data.Devices {
+		terminal["device-"+device["id"].(string)] = !connectsNetworks(device)
+	}
 	distance := make(map[string]int)
 	nextDepth := 0
 	visit := func(start string) {
@@ -182,6 +196,9 @@ func depths(data labdata.Data, adjacency map[string][]string, gateway string) ma
 			current := queue[i]
 			depth := distance[current]
 			nextDepth = max(nextDepth, depth+1)
+			if terminal[current] {
+				continue
+			}
 			for _, neighbor := range adjacency[current] {
 				if _, found := distance[neighbor]; !found {
 					distance[neighbor] = depth + 1
@@ -192,6 +209,9 @@ func depths(data labdata.Data, adjacency map[string][]string, gateway string) ma
 	}
 	if gateway != "" {
 		adjacency[internet] = []string{gateway}
+		if terminal[gateway] && gatewayNetwork != "" {
+			adjacency[internet] = append(adjacency[internet], gatewayNetwork)
+		}
 		visit(internet)
 	}
 	for _, network := range data.Networks {
@@ -203,13 +223,28 @@ func depths(data labdata.Data, adjacency map[string][]string, gateway string) ma
 	return distance
 }
 
+func memberNetwork(device labdata.Object, relations []*link, networkInside map[string]bool) *link {
+	inside := device["in_lab"].(bool)
+	if len(relations) == 1 && networkInside[relations[0].network] == inside {
+		return relations[0]
+	}
+	if len(relations) > 1 && !connectsNetworks(device) {
+		for _, relation := range relations {
+			if networkInside[relation.network] == inside {
+				return relation
+			}
+		}
+		return relations[0]
+	}
+	return nil
+}
+
 func (s style) arrange(data labdata.Data) topology {
 	diagram := topology{zones: [2]zone{{inside: false}, {inside: true}}}
 	if data.InternetGateway != "" {
 		diagram.gateway = "device-" + data.InternetGateway
 	}
 	addresses, grouped, links, adjacency := connections(data)
-	distance := depths(data, adjacency, diagram.gateway)
 	deviceNames, networkNames := make(map[string]string), make(map[string]string)
 	networks := make(map[string]*box)
 	networkInside := make(map[string]bool)
@@ -234,18 +269,26 @@ func (s style) arrange(data labdata.Data) topology {
 		across[region] = append(across[region], b)
 	}
 	embedded := make(map[string]bool)
+	var gatewayNetwork string
 	for _, device := range data.Devices {
 		id := device["id"].(string)
 		relations := grouped[id]
-		b := s.deviceBox(device, addresses[id], networkNames, len(relations) > 1)
+		member := memberNetwork(device, relations, networkInside)
+		b := s.deviceBox(device, addresses[id], networkNames, len(relations) > 1, member != nil)
 		inside := device["in_lab"].(bool)
 		region := selectZone(inside)
 		switch {
-		case len(relations) == 1 && inside == networkInside[relations[0].network]:
-			parent := networks[relations[0].network]
-			parent.children = append(parent.children, b)
+		case member != nil:
+			parent := networks[member.network]
+			if b.id == diagram.gateway {
+				gatewayNetwork = member.network
+				parent.children = append([]*box{b}, parent.children...)
+			} else {
+				parent.children = append(parent.children, b)
+			}
 			embedded[b.id] = true
-			b.uncertain = relations[0].uncertain
+			b.uncertain = member.uncertain
+			diagram.unknown = diagram.unknown || b.uncertain
 		case len(relations) == 0 && b.id != diagram.gateway:
 			diagram.zones[region].standalone = append(diagram.zones[region].standalone, b)
 		default:
@@ -253,11 +296,12 @@ func (s style) arrange(data labdata.Data) topology {
 		}
 	}
 	for _, relation := range links {
-		diagram.unknown = diagram.unknown || relation.uncertain
 		if !embedded[relation.device] {
+			diagram.unknown = diagram.unknown || relation.uncertain
 			diagram.links = append(diagram.links, relation)
 		}
 	}
+	distance := depths(data, adjacency, diagram.gateway, gatewayNetwork)
 	for i, boxes := range across {
 		slices.SortStableFunc(boxes, func(a, b *box) int { return distance[a.id] - distance[b.id] })
 		var rows [][]*box

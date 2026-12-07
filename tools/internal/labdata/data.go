@@ -35,7 +35,11 @@ func objects(value any) []Object {
 	return items
 }
 
-var yamlLine = regexp.MustCompile("(?:^| )line ([0-9]+):")
+var (
+	yamlLine      = regexp.MustCompile("(?:^| )line ([0-9]+):")
+	yaml11Integer = regexp.MustCompile(`^[-+]?(?:0b[01_]+|0[0-7_]+|0x[0-9a-fA-F_]+|0|[1-9][0-9_]*)$`)
+	yaml11Float   = regexp.MustCompile(`^(?:[-+]?[0-9][0-9_]*\.[0-9_]*(?:[eE][-+][0-9]+)?|\.[0-9_]+(?:[eE][-+][0-9]+)?|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$`)
+)
 
 func ReadYAML(root, relative string) (any, *yaml.Node, error) {
 	content, err := os.ReadFile(filepath.Join(root, relative))
@@ -65,7 +69,7 @@ func ReadYAML(root, relative string) (any, *yaml.Node, error) {
 		}
 		return nil, nil, fmt.Errorf("%s: YAML の形式が正しくありません (%s 行目)", relative, line)
 	}
-	yamlBooleans(&node)
+	resolveYAML11(&node)
 	if err := checkKeys(&node); err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", relative, err)
 	}
@@ -76,18 +80,25 @@ func ReadYAML(root, relative string) (any, *yaml.Node, error) {
 	return value, &node, nil
 }
 
-func yamlBooleans(node *yaml.Node) {
-	// 既存の正本は YAML 1.1 の真偽値も受け付けていた。
-	if node.Kind == yaml.ScalarNode && node.Style == 0 && node.Tag == "!!str" {
-		switch node.Value {
-		case "yes", "Yes", "YES", "on", "On", "ON":
-			node.Tag, node.Value = "!!bool", "true"
-		case "no", "No", "NO", "off", "Off", "OFF":
-			node.Tag, node.Value = "!!bool", "false"
+func resolveYAML11(node *yaml.Node) {
+	// 以前の読み込みと同じ型になるよう、引用符とタグのない値を補正する。
+	if node.Kind == yaml.ScalarNode && node.Style == 0 {
+		switch node.Tag {
+		case "!!str":
+			switch node.Value {
+			case "yes", "Yes", "YES", "on", "On", "ON":
+				node.Tag, node.Value = "!!bool", "true"
+			case "no", "No", "NO", "off", "Off", "OFF":
+				node.Tag, node.Value = "!!bool", "false"
+			}
+		case "!!int", "!!float":
+			if !yaml11Integer.MatchString(node.Value) && !yaml11Float.MatchString(node.Value) {
+				node.Tag = "!!str"
+			}
 		}
 	}
 	for _, child := range node.Content {
-		yamlBooleans(child)
+		resolveYAML11(child)
 	}
 }
 

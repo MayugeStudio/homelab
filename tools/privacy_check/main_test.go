@@ -152,6 +152,59 @@ func TestAddressBoundaries(t *testing.T) {
 	assertRules(t, "fixture.txt", "fe80"+"::1%eth0:", nil, true, "IPv6")
 }
 
+func TestHTMLNumericReferences(t *testing.T) {
+	token := "ghp_" + strings.Repeat("s", 16)
+	for _, ref := range []string{"&#1;", "&#xFDD0;", "&amp;#x10FFFF;"} {
+		t.Run(ref, func(t *testing.T) {
+			assertRules(t, "fixture.txt", token[:8]+ref+token[8:], nil, true, "トークン")
+		})
+	}
+	t.Run("email", func(t *testing.T) {
+		assertRules(t, "fixture.txt", "sample&#1;@"+"example.invalid", nil, true, "メール")
+	})
+}
+
+func TestIPv6AfterZone(t *testing.T) {
+	address := "2001:db8::" + "200:5eff:fe00:5301"
+	assertRules(t, "fixture.txt", "fd00::1%zone-"+address, nil, true, "IPv6")
+}
+
+func TestAdjacentSecretCandidates(t *testing.T) {
+	t.Run("RouterOS", func(t *testing.T) {
+		assertRules(t, "fixture.txt", fmt.Sprintf("%s=%q%s=%s", "password", "<REDACTED>", "psk", "synthetic-value"),
+			nil, true, "RouterOS 秘密パラメーター")
+	})
+	t.Run("IOS", func(t *testing.T) {
+		assertRules(t, "fixture.txt", "éusername x username sample "+fmt.Sprintf("secret %d %s", 0, "synthetic-value"),
+			nil, true, "IOS secret")
+	})
+}
+
+func TestUnicodeCaseMatching(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "deny.txt")
+	put(t, path, []byte("fixture-marker\nunıque-marker"))
+	deny, err := loadDenylist("", path, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, marker := range []string{"FİXTURE-MARKER", "fıxture-marker", "unique-marker"} {
+		t.Run(marker, func(t *testing.T) {
+			assertRules(t, "fixture.txt", marker, deny, true, "拒否語")
+		})
+	}
+	t.Run("email", func(t *testing.T) {
+		assertRules(t, "fixture.txt", "sample@"+"users.noreply.gİthub.com", nil, true, "メール")
+	})
+	t.Run("wildcard", func(t *testing.T) {
+		mask := fmt.Sprintf("%d.%d.%d.%d", 0, 255, 0, 255)
+		assertRules(t, "fixture.txt", "permit ip hoſt 192.0.2.1 "+mask, nil, true, "IPv4")
+	})
+}
+
+func TestRouterCommentUnicodeBoundary(t *testing.T) {
+	assertRules(t, "fixture.txt", "# "+"serial numberé", nil, true)
+}
+
 func TestIdentifiersAndStrictMode(t *testing.T) {
 	for _, host := range []string{"$", ".localhost"} {
 		assertRules(t, "fixture.txt", strings.Repeat("\\", 2)+fmt.Sprintf("wsl%s\\TestDistro\\home\\sample", host), nil, true, "ホームディレクトリ")
@@ -227,6 +280,26 @@ func TestEmbeddedPNGText(t *testing.T) {
 		assertRules(t, "test.png", string(pngChunk(c.tag, []byte(c.body))), nil, true, "メール")
 	}
 	assertRules(t, "test.png", string(pngChunk("zTXt", []byte("Comment\x00\x00bad"))), nil, true, "PNG の読み込み")
+}
+
+func TestDrawioNestedAndPartialPages(t *testing.T) {
+	address := "sample@" + "example.invalid"
+	page := strings.TrimSuffix(strings.TrimPrefix(diagramXML(t, address), "<mxfile>"), "</mxfile>")
+	nested := "<mxfile><diagram><group>" + page + "</group></diagram></mxfile>"
+	assertRules(t, "fixture.drawio", nested, nil, true, "メール")
+	assertRules(t, "fixture.drawio", "<mxfile><x:diagram>"+page+"</x:diagram></mxfile>", nil, true, "Draw.io の読み込み")
+	assertRules(t, "fixture.drawio", "<mxfile xmlns:x=\"urn:fixture\"><x:diagram>"+page+"</x:diagram></mxfile>", nil, true, "メール")
+
+	root := t.TempDir()
+	path := filepath.Join(root, "fixture.drawio")
+	put(t, path, []byte("<mxfile>\n"+page+"\n<diagram>!</diagram></mxfile>"))
+	t.Setenv("HOMELAB_PRIVACY_DENYLIST", filepath.Join(root, "missing.txt"))
+	var stderr bytes.Buffer
+	if code := run(root, []string{path}, io.Discard, &stderr); code != 1 ||
+		!strings.Contains(stderr.String(), "fixture.drawio:2: メール") ||
+		!strings.Contains(stderr.String(), "fixture.drawio:1: Draw.io の読み込み") {
+		t.Fatalf("終了コード %d、出力 %q", code, stderr.String())
+	}
 }
 
 func TestDenylist(t *testing.T) {

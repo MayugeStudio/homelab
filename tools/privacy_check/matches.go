@@ -13,7 +13,17 @@ const word = `\p{L}\p{N}_`
 const space = `\p{Z}\t-\r\x1c-\x1f\x85`
 const ip4Atom = `(?:[0-9]{1,3}\.){3}[0-9]{1,3}`
 const secretValue = `("[^"]+"|'[^']+'|[^\s"'\x60,;}#]+)`
-const secretStart = `(?:^|[^` + word + `-])`
+
+var foldPython = strings.NewReplacer("ı", "i", "İ", "i", "ſ", "s")
+
+func lowerASCII(text string) string {
+	return strings.Map(func(r rune) rune {
+		if 'A' <= r && r <= 'Z' {
+			return r + ('a' - 'A')
+		}
+		return r
+	}, text)
+}
 
 // Python の \s、\S と同じ空白文字を扱う。
 func compile(pattern string) *regexp.Regexp {
@@ -27,12 +37,12 @@ var (
 	userUnit      = compile(`^user@[0-9]+\.service$`)
 	uuid          = compile(`(?i)systemd-fsck@dev-disk-by\\x2duuid-[0-9a-f]{4,}(?:(?:-|\\x2d)[0-9a-f]+)*\.service`)
 	ipv4          = compile(ip4Atom)
-	ipv6          = compile(`(?i)(?:[0-9a-f]{0,4}:){2,7}(?:[0-9]{1,3}(?:\.[0-9]{1,3}){3}|[0-9a-f]{0,4})(?:%[` + word + `.-]+)?`)
+	ipv6          = compile(`(?i)(?:[0-9a-f]{0,4}:){2,7}(?:[0-9]{1,3}(?:\.[0-9]{1,3}){3}|[0-9a-f]{0,4})`)
 	wildcardLine  = compile(`(?im)^[ \t]*(?:(?:access-list \S+ |\p{Nd}+ +)?(?:permit|deny) |(?:no )?network )[^\r\n]*`)
 	wildcardNamed = compile(`(?i)wildcard(?:[ -]mask)?[ \t:=]+(` + ip4Atom + ")")
 	wildcardGap   = compile(`^[ \t]+$`)
-	routerValue   = compile(`(?i)` + secretStart + `(?:[` + word + `-]*?(?:password|secret|key|passphrase|psk)|mac-address|admin-mac|serial-number|ssid)=("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s;"']+)`)
-	routerComment = compile(`(?im)^[ \t]*#[ \t]*(?:serial number|software id)\b[^\r\n]*(?:\r?\n|$)`)
+	routerValue   = compile(`(?i)(?:[` + word + `-]*?(?:password|secret|key|passphrase|psk)|mac-address|admin-mac|serial-number|ssid)=("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s;"']+)`)
+	routerComment = compile(`(?im)^[ \t]*#[ \t]*(?:serial number|software id)`)
 	tokens        = compile(`(?:gh[pos]_[` + word + `]{16,}|github_pat_[` + word + `]{16,}|sk-ant-[` + word + `-]{12,}|sk-[` + word + `-]{16,}|AIza[0-9A-Za-z_-]{35}|AKIA[A-Z0-9]{16}|xox[baprs]-[` + word + `-]{12,})`)
 	key           = compile(`-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----`)
 	home          = compile(`(?i)(?:[a-z]:[\\/]+Users[\\/]+|/(?:Users|home)/|\\\\wsl\$\\+[^\\\r\n]+\\+home\\+|\\\\wsl\.localhost\\+)([^\s\\/"'<>\x60]+)`) // privacy-check: allow
@@ -41,17 +51,17 @@ var (
 )
 
 var secrets = []struct {
-	rule         string
-	pattern      *regexp.Regexp
-	wordBoundary bool
+	rule    string
+	pattern *regexp.Regexp
+	extra   string
 }{
-	{"IOS type 7", compile(`(?i)\b(?:secret|password)\s+7\s+("[^"]+"|'[^']+'|[^\s"'\x60]+)`), true},
-	{"RouterOS 秘密パラメーター", routerValue, false},
-	{"IOS secret", compile(`(?i)\b(?:enable\s+secret(?:\s+level\s+\p{Nd}+)?|username\s+\S+[^\r\n]*?\s+secret)\s+(?:\p{Nd}\s+)?` + secretValue), true},
-	{"IOS SNMP", compile(`(?i)\bsnmp-server\s+(?:community|host\s+\S+(?:\s+vrf\s+\S+)?(?:\s+(?:traps|informs))?(?:\s+version\s+(?:1|2c|3\s+(?:auth|noauth|priv)))?)\s+` + secretValue), true},
-	{"IOS 鍵", compile(`(?i)\b(?:key-string(?:\s+\p{Nd})?|ip\s+ospf\s+message-digest-key\s+\p{Nd}+\s+\S+(?:\s+\p{Nd})?)\s+` + secretValue), true},
-	{"IOS 識別子", compile(`(?i)\b(?:(?:power supply|top assembly)\s+serial number\s*:?\s+|[A-Z][` + word + ` ]*serial number\s*:\s*|processor board ID\s+|S[N]:\s*)` + secretValue), true},
-	{"YAML 秘密パラメーター", compile(`(?i)` + secretStart + `["']?(?:password|psk)["']?:[ \t]+` + secretValue), false},
+	{"IOS type 7", compile(`(?i)(?:secret|password)\s+7\s+("[^"]+"|'[^']+'|[^\s"'\x60]+)`), ""},
+	{"RouterOS 秘密パラメーター", routerValue, "-"},
+	{"IOS secret", compile(`(?i)(?:enable\s+secret(?:\s+level\s+\p{Nd}+)?|username\s+\S+[^\r\n]*?\s+secret)\s+(?:\p{Nd}\s+)?` + secretValue), ""},
+	{"IOS SNMP", compile(`(?i)snmp-server\s+(?:community|host\s+\S+(?:\s+vrf\s+\S+)?(?:\s+(?:traps|informs))?(?:\s+version\s+(?:1|2c|3\s+(?:auth|noauth|priv)))?)\s+` + secretValue), ""},
+	{"IOS 鍵", compile(`(?i)(?:key-string(?:\s+\p{Nd})?|ip\s+ospf\s+message-digest-key\s+\p{Nd}+\s+\S+(?:\s+\p{Nd})?)\s+` + secretValue), ""},
+	{"IOS 識別子", compile(`(?i)(?:(?:power supply|top assembly)\s+serial number\s*:?\s+|[A-Z][` + word + ` ]*serial number\s*:\s*|processor board ID\s+|S[N]:\s*)` + secretValue), ""},
+	{"YAML 秘密パラメーター", compile(`(?i)["']?(?:password|psk)["']?:[ \t]+` + secretValue), "-"},
 }
 
 var ignoredV4 = []netip.Prefix{
@@ -186,7 +196,7 @@ func lineRules(text string, denylist *regexp.Regexp, rules map[string]bool) {
 		}
 	}
 	for _, value := range email.FindAllString(text, -1) {
-		value = strings.ToLower(value)
+		value = lowerASCII(value)
 		_, domain, _ := strings.Cut(value, "@")
 		switch domain {
 		case "example.com", "example.org", "example.net", "users.noreply.github.com":
@@ -196,31 +206,30 @@ func lineRules(text string, denylist *regexp.Regexp, rules map[string]bool) {
 			rules["メール"] = true
 		}
 	}
+	// ゾーン名は候補に含めず、その先に現れるアドレスも検査する。
 	for _, match := range ipv6.FindAllStringIndex(text, -1) {
-		start := match[0]
-		raw, _, _ := strings.Cut(text[start:match[1]], "%")
-		// ゾーン名の直後が境界に合わなくても、% の手前までをアドレスとして検査する。
-		end := start + len(raw)
+		start, end := match[0], match[1]
 		if !bounded(":")(start, end) || followedByOctet(text, end) {
 			continue
 		}
-		ip, _ := netip.ParseAddr(raw)
+		ip, _ := netip.ParseAddr(text[start:end])
 		if sensitiveV6(ip) {
 			rules["IPv6"] = true
 		}
 	}
+	folded := foldPython.Replace(text)
 	var offsets map[int]bool
-	for _, match := range ipv4.FindAllStringIndex(text, -1) {
+	for _, match := range ipv4.FindAllStringIndex(folded, -1) {
 		start, end := match[0], match[1]
-		if wordOr(before(text, start), ".") || isWord(after(text, end)) || followedByOctet(text, end) {
+		if wordOr(before(folded, start), ".") || isWord(after(folded, end)) || followedByOctet(folded, end) {
 			continue
 		}
-		ip, _ := netip.ParseAddr(text[start:end])
+		ip, _ := netip.ParseAddr(folded[start:end])
 		if !sensitiveV4(ip) {
 			continue
 		}
 		if offsets == nil {
-			offsets = wildcardOffsets(text)
+			offsets = wildcardOffsets(folded)
 		}
 		if !offsets[start] {
 			rules["IPv4"] = true
@@ -232,8 +241,8 @@ func lineRules(text string, denylist *regexp.Regexp, rules map[string]bool) {
 	if accepted(tokens, text, bounded("-"), anyValue) {
 		rules["トークン"] = true
 	}
-	for _, match := range home.FindAllStringSubmatchIndex(text, -1) {
-		if !strings.ContainsRune("<$%", after(text, match[2])) {
+	for _, match := range home.FindAllStringSubmatchIndex(folded, -1) {
+		if !strings.ContainsRune("<$%", after(folded, match[2])) {
 			rules["ホームディレクトリ"] = true
 		}
 	}
@@ -246,26 +255,35 @@ func lineRules(text string, denylist *regexp.Regexp, rules map[string]bool) {
 			rules["RouterOS DDNS 名"] = true
 		}
 	}
-	if accepted(uuid, text, func(_, end int) bool { return !isWord(after(text, end)) }, anyValue) {
+	if accepted(uuid, folded, func(_, end int) bool { return !isWord(after(folded, end)) }, anyValue) {
 		rules["ディスク UUID"] = true
 	}
 	for _, secret := range secrets {
-		for _, match := range secret.pattern.FindAllStringSubmatchIndex(text, -1) {
-			previous := before(text, match[0])
-			if secret.wordBoundary && isWord(previous) {
+		for offset := 0; offset < len(folded); {
+			match := secret.pattern.FindStringSubmatchIndex(folded[offset:])
+			if match == nil {
+				break
+			}
+			start := offset + match[0]
+			if wordOr(before(folded, start), secret.extra) {
+				// 境界に合わない候補の中に、次の候補が始まることがある。
+				_, size := utf8.DecodeRuneInString(folded[start:])
+				offset = start + size
 				continue
 			}
-			value := strings.Trim(text[match[2]:match[3]], "\"'")
+			value := strings.Trim(folded[offset+match[2]:offset+match[3]], "\"'")
 			if value != "" && value != "<REDACTED>" {
 				rules[secret.rule] = true
+				break
 			}
+			offset += match[1]
 		}
 	}
-	if routerComment.MatchString(text) {
+	if accepted(routerComment, folded, func(_, end int) bool { return !isWord(after(folded, end)) }, anyValue) {
 		rules["RouterOS 識別子"] = true
 	}
 	if denylist != nil {
-		for _, part := range strings.Split(text, "<REDACTED>") {
+		for _, part := range strings.Split(folded, "<REDACTED>") {
 			if denylist.MatchString(part) {
 				rules["拒否語"] = true
 			}

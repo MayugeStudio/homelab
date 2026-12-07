@@ -8,6 +8,7 @@ import (
 	"html"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -16,6 +17,33 @@ import (
 
 const allow = "privacy-check: allow"
 const pngHeader = "\x89PNG\r\n\x1a\n"
+
+var htmlReference = regexp.MustCompile("&(?:#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[0-9A-Za-z]+;?)")
+
+func unescapeHTML(text string) string {
+	return htmlReference.ReplaceAllStringFunc(text, func(ref string) string {
+		if digits, numeric := strings.CutPrefix(ref, "&#"); numeric {
+			digits = strings.TrimSuffix(digits, ";")
+			base := 10
+			if digits[0] == 'x' || digits[0] == 'X' {
+				base, digits = 16, digits[1:]
+			}
+			value, err := strconv.ParseUint(digits, base, 32)
+			if err != nil || value > utf8.MaxRune {
+				return "\uFFFD"
+			}
+			// html.unescape はこれらの数値参照を削除する。
+			// NULL、サロゲート、互換用の 0x80〜0x9F は Go の置換を使う。
+			switch {
+			case 1 <= value && value <= 8, value == 11, 14 <= value && value <= 31, value == 127,
+				0xFDD0 <= value && value <= 0xFDEF, value&0xFFFF >= 0xFFFE:
+				return ""
+			}
+			return html.UnescapeString("&#" + strconv.FormatUint(value, 10) + ";")
+		}
+		return html.UnescapeString(ref)
+	})
+}
 
 type Finding struct {
 	Path string
@@ -36,7 +64,7 @@ func inspectText(path string, lines []string, deny *regexp.Regexp, containerLine
 			continue
 		}
 		clear(rules)
-		decoded := html.UnescapeString(html.UnescapeString(line))
+		decoded := unescapeHTML(unescapeHTML(line))
 		lineRules(line, deny, rules)
 		if decoded != line {
 			lineRules(decoded, deny, rules)

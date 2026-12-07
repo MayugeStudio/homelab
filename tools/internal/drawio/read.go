@@ -7,6 +7,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"maps"
 	"net/url"
 	"strings"
 	"unicode"
@@ -62,25 +63,40 @@ func Read(text string) (File, error) {
 	}
 	var file File
 	var root string
-	var depth, pageDepth, pageOffset int
-	var children bool
+	var pageDepth, pageOffset int
 	var payload strings.Builder
+	type element struct {
+		name       xml.Name
+		namespaces map[string]string
+	}
+	var stack []element
+	xmlNamespace := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
 	decoder := xml.NewDecoder(strings.NewReader(text))
 	for {
 		offset := int(decoder.InputOffset())
-		token, err := decoder.Token()
+		// Token は未宣言の接頭辞を名前空間として通す。接頭辞を保って検査する。
+		token, err := decoder.RawToken()
 		if err == io.EOF {
 			break
 		}
 		if err != nil {
-			return File{}, err
+			return file, err
 		}
 		switch token := token.(type) {
 		case xml.StartElement:
-			depth++
+			namespaces := xmlNamespace
+			if len(stack) != 0 {
+				namespaces = stack[len(stack)-1].namespaces
+			}
+			namespaces, err = readNamespaces(token, namespaces)
+			if err != nil {
+				return file, err
+			}
+			stack = append(stack, element{token.Name, namespaces})
+			depth := len(stack)
 			if depth == 1 {
 				if root != "" {
-					return File{}, errors.New("ルートが複数あります")
+					return file, errors.New("ルートが複数あります")
 				}
 				root = token.Name.Local
 				if root != "mxfile" {
@@ -90,44 +106,30 @@ func Read(text string) (File, error) {
 			if depth == 2 && root == "mxfile" && token.Name.Local == "diagram" {
 				file.Pages++
 			}
-			if pageDepth != 0 {
-				children = true
-			}
-			if token.Name.Local == "diagram" && token.Name.Space == "" && pageDepth == 0 {
+			// 子を持つ diagram は展開対象から外し、子孫の diagram は個別に調べる。
+			pageDepth = 0
+			if token.Name.Local == "diagram" && token.Name.Space == "" && namespaces[""] == "" {
 				pageDepth, pageOffset = depth, int(decoder.InputOffset())
-				children = false
 				payload.Reset()
 			}
 		case xml.CharData:
-			if pageDepth != 0 && depth == pageDepth {
-				payload.WriteString(string(token))
+			if pageDepth != 0 {
+				payload.Write(token)
 			}
-			if depth == 0 && strings.TrimSpace(string(token)) != "" {
-				return File{}, errors.New("ルートの外に文字があります")
+			if len(stack) == 0 && strings.TrimSpace(string(token)) != "" {
+				return file, errors.New("ルートの外に文字があります")
 			}
 		case xml.EndElement:
+			depth := len(stack)
+			if depth == 0 || stack[depth-1].name != token.Name {
+				return file, errors.New("XML の終了タグが一致しません")
+			}
 			if pageDepth == depth {
 				value := strings.TrimSpace(payload.String())
-				if !children && value != "" && !strings.HasPrefix(value, "<") {
-					compressed, err := base64.StdEncoding.DecodeString(strings.Map(func(r rune) rune {
-						if unicode.IsSpace(r) {
-							return -1
-						}
-						return r
-					}, value))
+				if value != "" && !strings.HasPrefix(value, "<") {
+					decoded, err := decodePage(value)
 					if err != nil {
-						return File{}, err
-					}
-					data, err := Inflate(flate.NewReader(bytes.NewReader(compressed)))
-					if err != nil {
-						return File{}, err
-					}
-					if !utf8.Valid(data) {
-						return File{}, errors.New("UTF-8 ではありません")
-					}
-					decoded, err := Unquote(string(data))
-					if err != nil {
-						return File{}, err
+						return file, err
 					}
 					start := strings.Index(text[pageOffset:offset], value)
 					if start < 0 {
@@ -138,11 +140,65 @@ func Read(text string) (File, error) {
 				}
 				pageDepth = 0
 			}
-			depth--
+			stack = stack[:depth-1]
 		}
 	}
 	if root == "" {
-		return File{}, errors.New("ルートがありません")
+		return file, errors.New("ルートがありません")
+	}
+	if len(stack) != 0 {
+		return file, io.ErrUnexpectedEOF
 	}
 	return file, nil
+}
+
+func readNamespaces(element xml.StartElement, inherited map[string]string) (map[string]string, error) {
+	namespaces := inherited
+	cloned := false
+	for _, attr := range element.Attr {
+		var prefix string
+		switch {
+		case attr.Name.Space == "xmlns":
+			prefix = attr.Name.Local
+		case attr.Name.Space == "" && attr.Name.Local == "xmlns":
+			prefix = ""
+		default:
+			continue
+		}
+		if !cloned {
+			namespaces = maps.Clone(inherited)
+			cloned = true
+		}
+		namespaces[prefix] = attr.Value
+	}
+	err := errors.New("XML の接頭辞が宣言されていません")
+	if element.Name.Space != "" && namespaces[element.Name.Space] == "" {
+		return nil, err
+	}
+	for _, attr := range element.Attr {
+		if prefix := attr.Name.Space; prefix != "" && prefix != "xmlns" && namespaces[prefix] == "" {
+			return nil, err
+		}
+	}
+	return namespaces, nil
+}
+
+func decodePage(value string) (string, error) {
+	compressed, err := base64.StdEncoding.DecodeString(strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, value))
+	if err != nil {
+		return "", err
+	}
+	data, err := Inflate(flate.NewReader(bytes.NewReader(compressed)))
+	if err != nil {
+		return "", err
+	}
+	if !utf8.Valid(data) {
+		return "", errors.New("UTF-8 ではありません")
+	}
+	return Unquote(string(data))
 }

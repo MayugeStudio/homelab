@@ -18,6 +18,45 @@ type fixture struct {
 	hardware, network, inventory labdata.Object
 }
 
+const fixtureTopologyStyle = `colors:
+  background: "#FFFFFF"
+  text: "#222222"
+  detail: "#525B56"
+  device_fill: "#FFFFFF"
+  device_border: none
+  outside_fill: "#EEEEEE"
+  outside_border: none
+  lab_fill: "#DCF5E7"
+  lab_border: "#19804B"
+  network_fill: none
+  network_border: "#19804B"
+  line: "#525B56"
+typography:
+  font_family: "sans-serif"
+  name_size: 12
+  detail_size: 10
+layout:
+  padding: 16
+  gap: 24
+  row_gap: 48
+  corner_radius: 8
+lines:
+  routing: orthogonal
+  width: 1
+  frame_width: 1
+  lab_dashed: true
+show:
+  ip: true
+  cidr: true
+  vlan: true
+  gateway: true
+  dhcp: true
+  role: false
+unknown:
+  label: 要確認
+  dashed: true
+`
+
 func write(t *testing.T, root, path string, content []byte) {
 	t.Helper()
 	file := filepath.Join(root, path)
@@ -41,13 +80,11 @@ func read(t *testing.T, root, path string) []byte {
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 	root := t.TempDir()
-	for _, name := range []string{"hardware", "network", "inventory"} {
+	for _, name := range []string{"hardware", "network", "inventory", "topology-style"} {
 		path := "data/schema/" + name + ".json"
 		write(t, root, path, read(t, repo.Root(), path))
 	}
-	for _, path := range []string{"data/topology-style.yml", "data/schema/topology-style.json"} {
-		write(t, root, path, read(t, repo.Root(), path))
-	}
+	write(t, root, "data/topology-style.yml", []byte(fixtureTopologyStyle))
 	return fixture{
 		root: root,
 		hardware: labdata.Object{"devices": []labdata.Object{{
@@ -167,6 +204,35 @@ func TestSchemaAndDuplicateKeys(t *testing.T) {
 	write(t, f.root, "inventory/hosts.yml", []byte("all: {}\nall: {}\n"))
 	_, err = labdata.Load(f.root)
 	expectErrors(t, err, "2 行目のキーが重複")
+}
+
+func TestYAML11Numbers(t *testing.T) {
+	f := newFixture(t)
+	f.save(t)
+	network := string(read(t, f.root, "data/network.yml"))
+	for _, value := range []string{"1e1", "1.0e1", "0o12", "08"} {
+		t.Run(value, func(t *testing.T) {
+			write(t, f.root, "data/network.yml", []byte(strings.Replace(network, "vlan: null", "vlan: "+value, 1)))
+			decoded, _, err := labdata.ReadYAML(f.root, "data/network.yml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			net := decoded.(labdata.Object)["networks"].([]any)[0].(labdata.Object)
+			if net["vlan"] != value {
+				t.Fatalf("vlan = %#v、期待値 %q", net["vlan"], value)
+			}
+			_, err = labdata.Load(f.root)
+			expectErrors(t, err, "networks.0.vlan: スキーマと一致しません")
+		})
+	}
+	for _, value := range []string{"10", "012", "0xA", "1.0e+1", "!!float 1e1"} {
+		t.Run(value, func(t *testing.T) {
+			write(t, f.root, "data/network.yml", []byte(strings.Replace(network, "vlan: null", "vlan: "+value, 1)))
+			if _, err := labdata.Load(f.root); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
 }
 
 func TestBadCIDRAndIP(t *testing.T) {

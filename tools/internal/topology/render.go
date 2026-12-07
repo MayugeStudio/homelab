@@ -104,28 +104,7 @@ func Generate(root string, data labdata.Data) ([]byte, error) {
 		d.addBox(region, objects, rect{})
 	}
 	if diagram.gateway != "" {
-		gateway := d.position[diagram.gateway]
-		center := gateway.centerX()
-		parent := d.parents[diagram.gateway]
-		var points []point
-		if strings.HasPrefix(parent, "network-") {
-			// 枠の左端を通り、ネットワーク名やアドレスと線が重ならないようにする。
-			network := d.position[parent]
-			center = network.x + 8
-			if settings.Lines.Routing == "orthogonal" {
-				points = []point{{X: center, Y: network.y - 16}, {X: center, Y: gateway.y + gateway.h/2}}
-			}
-		}
-		cloud.area.x = grid(center - cloud.area.w/2)
-		cloud.area.x = max(cloud.area.x, settings.Layout.Padding)
-		cloud.area.y = settings.Layout.Padding
-		d.addBox(cloud, objects, rect{})
-		d.addEdge(internet, diagram.gateway, false)
-		if len(points) > 0 {
-			edge := &d.cells[len(d.cells)-1]
-			edge.Style = d.edgeStyle(false) + "exitX=0.5;exitY=1;entryX=0;entryY=0.5;"
-			edge.Geometry.Points = &waypoints{As: "points", Points: points}
-		}
+		d.addInternetEdge(cloud, diagram.gateway, firstY)
 	}
 	for _, link := range diagram.links {
 		d.addEdge(link.device, link.network, link.uncertain)
@@ -140,6 +119,41 @@ func Generate(root string, data labdata.Data) ([]byte, error) {
 	}
 	header := "<!-- 自動生成。編集は data/hardware.yml・data/network.yml・data/topology-style.yml へ。 -->\n"
 	return append(append([]byte(header), output...), '\n'), nil
+}
+
+func (d *drawing) addInternetEdge(cloud *box, gatewayID string, firstY int) {
+	padding := d.Layout.Padding
+	gateway := d.position[gatewayID]
+	parent := d.parents[gatewayID]
+	outside := d.position["zone-outside"]
+	targetY := gateway.y + gateway.h/2
+	routing := d.edgeStyle(false)
+	cloud.area.x, cloud.area.y = padding, padding
+	var points []point
+	if network, found := d.position[parent]; found && d.parents[parent] == "zone-outside" {
+		// 枠の左の余白を通れるときは、雲をその真上に置く。
+		lane := network.x + min(8, padding/2)
+		zoneLabelRight := outside.x + padding + textWidth("ラボの外", d.Typography.NameSize) + 8
+		if lane > zoneLabelRight && lane-cloud.area.w/2 >= padding {
+			cloud.area.x = grid(lane - cloud.area.w/2)
+			if d.Lines.Routing == "orthogonal" || cloud.area.centerX() == lane {
+				points = []point{{X: lane, Y: network.y - 16}, {X: lane, Y: targetY}}
+			}
+		}
+	}
+	if len(points) == 0 {
+		// すべての枠の左外側を通り、出口の機器の高さで右へ曲がる。
+		cloud.area.x = padding
+		lane := padding - 8
+		turnY := firstY - d.Layout.RowGap/2
+		points = []point{{X: cloud.area.centerX(), Y: turnY}, {X: lane, Y: turnY}, {X: lane, Y: targetY}}
+		routing = "noEdgeStyle=1;" + d.lineStyle(false)
+	}
+	d.addBox(cloud, objects, rect{})
+	d.addEdge(internet, gatewayID, false)
+	edge := &d.cells[len(d.cells)-1]
+	edge.Style = routing + "exitX=0.5;exitY=1;entryX=0;entryY=0.5;"
+	edge.Geometry.Points = &waypoints{As: "points", Points: points}
 }
 
 func (d *drawing) addBox(b *box, parent string, origin rect) {
@@ -215,8 +229,12 @@ func (d *drawing) edgeStyle(unknown bool) string {
 	if d.Lines.Routing == "orthogonal" {
 		routing = "edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;"
 	}
-	return fmt.Sprintf("%srounded=%d;endArrow=none;endFill=0;strokeColor=%s;strokeWidth=%d;dashed=%d;",
-		routing, on(d.Layout.CornerRadius > 0), d.Colors.Line, d.Lines.Width, on(unknown && d.Unknown.Dashed))
+	return routing + d.lineStyle(unknown)
+}
+
+func (d *drawing) lineStyle(unknown bool) string {
+	return fmt.Sprintf("rounded=%d;endArrow=none;endFill=0;strokeColor=%s;strokeWidth=%d;dashed=%d;",
+		on(d.Layout.CornerRadius > 0), d.Colors.Line, d.Lines.Width, on(unknown && d.Unknown.Dashed))
 }
 
 func sideX(from, to rect) string {

@@ -40,7 +40,7 @@ func loadDenylist(root, path string, stderr io.Writer) (*regexp.Regexp, error) {
 	var words []string
 	for _, line := range splitLines(strings.TrimPrefix(string(content), "\ufeff")) {
 		if word := strings.TrimSpace(line); word != "" {
-			words = append(words, word)
+			words = append(words, foldPython.Replace(word))
 		}
 	}
 	if len(words) == 0 {
