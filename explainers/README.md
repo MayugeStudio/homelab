@@ -4,6 +4,7 @@
 
 | 日付 | テーマ | 図 |
 | --- | --- | --- |
+| 2026-12-07 | [いまの機材で始める形と、クラウドとラズパイの分け方](2026-12-07-cloud-or-pi/index.md) | 1 台から始めて分ける形、置き場所を決める 5 つの問い |
 | 2026-12-07 | [WireGuard と Tailscale の仕組み](2026-12-07-wireguard-tailscale-mechanism/index.md) | WireGuard でつながるまで、Tailscale でつながるまで、NAT 越え |
 | 2026-12-07 | [自前の WireGuard と Tailscale で、外出先から家に入る道の違い](2026-12-07-wireguard-or-tailscale/index.md) | 2 つの道と、それぞれが越える壁 |
 | 2026-12-06 | [外出先からの入口で、決まっていることと決まっていないこと](2026-12-06-remote-access/index.md) | 入口のいまの地図、次の一歩 |
