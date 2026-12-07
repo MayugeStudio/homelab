@@ -12,7 +12,7 @@
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements-dev.txt ansible-core ansible-pylibssh
+pip install ansible-core ansible-pylibssh
 cd ansible
 export ANSIBLE_CONFIG="$PWD/ansible.cfg"
 ansible-galaxy collection install -r requirements.yml -p collections
@@ -74,21 +74,21 @@ ansible-playbook -i ../inventory/hosts.yml -i ../../homelab-private/inventory/ s
 
 ## 公開前に確認する
 
-リポジトリのルートに戻って実行する。
+リポジトリのルートに戻り、Go 1.24 以上で実行する。
 
 ```sh
-python -m tools.labdata validate
-python -m tools.gen_docs
-python -m tools.gen_docs --check
-python -m tools.privacy_check --all
-python -m tools.export_diagrams --check
+go run ./tools/labdata validate
+go run ./tools/gen_docs
+go run ./tools/gen_docs --check
+go run ./tools/privacy_check --all
+go run ./tools/export_diagrams --check
 ```
 
 公開したくない固有名詞などは非公開側の `privacy/denylist.txt` に 1 行に 1 語ずつ書く。別のファイルを使う場合は `HOMELAB_PRIVACY_DENYLIST` にそのパスを設定する。リストが見つからない場合、`privacy_check` は注意を表示して、パターンによる検査を続ける。
 
-図を更新したら `python -m tools.export_diagrams` で SVG を生成する。Draw.io Desktop を自動で見つけられない場合は `DRAWIO_BIN` に実行ファイルを指定する。公開前には生成ファイルの差分も読み、機器名や自由記述欄に公開する意図のない情報が残っていないか確認する。
+図を更新したら `go run ./tools/export_diagrams` で SVG を生成する。Draw.io Desktop を自動で見つけられない場合は `DRAWIO_BIN` に実行ファイルを指定する。公開前には生成ファイルの差分も読み、機器名や自由記述欄に公開する意図のない情報が残っていないか確認する。
 
-コミット前にステージ済みの内容を検査するフックは、リポジトリのルートで次のように有効化できる。正本と生成した Markdown にステージされていない変更があると、フックはコミットを止める。ステージした Draw.io の図には、全ページの SVG もステージする。Linux では必要に応じて先に `chmod +x .githooks/pre-commit` を実行する。
+コミット前にステージ済みの内容を検査するフックは、リポジトリのルートで次のように有効化できる。正本、構成図の見た目、または生成結果にステージされていない変更があると、フックはコミットを止める。ステージした Draw.io の図には、全ページの SVG もステージする。Linux では必要に応じて先に `chmod +x .githooks/pre-commit` を実行する。
 
 ```sh
 git config --local core.hooksPath .githooks

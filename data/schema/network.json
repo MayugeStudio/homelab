@@ -3,6 +3,7 @@
   "required": ["networks", "addresses"],
   "additionalProperties": false,
   "properties": {
+    "internet_gateway": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
     "networks": {
       "type": "array",
       "items": {
@@ -30,7 +31,7 @@
         "properties": {
           "device": {"$ref": "#/$defs/id"},
           "network": {"$ref": "#/$defs/id"},
-          "ip": {"type": "string"},
+          "ip": {"type": "string", "description": "固定 IPv4 アドレス、dhcp、または unknown"},
           "notes": {"$ref": "#/$defs/detail"}
         }
       }

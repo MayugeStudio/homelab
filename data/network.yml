@@ -7,6 +7,8 @@
 #   unknown … 存在するが、まだ実機で確かめていない（要確認）
 #   null    … その項目自体がない（例: 固定 IP なので DHCP サーバーはない）
 
+internet_gateway: home-router
+
 networks:
   - id: home-lan
     name: 家庭 LAN
@@ -49,6 +51,10 @@ addresses:
     network: home-lan
     ip: 192.168.1.1
 
+  - device: mgmt-laptop
+    network: home-lan
+    ip: dhcp
+
   - device: mikrotik-hex
     network: home-lan
     ip: 192.168.1.10
@@ -61,6 +67,14 @@ addresses:
   - device: c3560
     network: transit
     ip: 10.0.255.2
+
+  - device: c3560
+    network: clients
+    ip: unknown
+
+  - device: c3560
+    network: servers
+    ip: unknown
 
   - device: pi-cachedns
     network: servers
