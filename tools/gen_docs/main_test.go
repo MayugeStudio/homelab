@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -229,6 +230,28 @@ func TestYAML11Numbers(t *testing.T) {
 			write(t, f.root, "data/network.yml", []byte(strings.Replace(network, "vlan: null", "vlan: "+value, 1)))
 			if _, err := labdata.Load(f.root); err != nil {
 				t.Fatal(err)
+			}
+		})
+	}
+	// YAML 1.1 では 60 進数の数になる値は、引用符で囲むか、10 進数で書いてもらう。
+	line := strings.Count(network[:strings.Index(network, "vlan: null")], "\n") + 1
+	for _, value := range []string{"1:30", "1:30.5", "-1:30", "190:20:30", "12:30:00", "1:5", "1_2:30", "0:30.5"} {
+		t.Run(value, func(t *testing.T) {
+			write(t, f.root, "data/network.yml", []byte(strings.Replace(network, "vlan: null", "vlan: "+value, 1)))
+			_, err := labdata.Load(f.root)
+			expectErrors(t, err, "data/network.yml: "+strconv.Itoa(line)+" 行目の "+value+" は 60 進数の数とも読めます")
+		})
+	}
+	// 60 進数の形に合わない値と、引用符やタグで文字列にした値は、文字列のまま読む。
+	for value, text := range map[string]string{"01:30": "01:30", "1:60": "1:60", "0:30": "0:30", `"1:30"`: "1:30", "!!str 1:30": "1:30"} {
+		t.Run(value, func(t *testing.T) {
+			write(t, f.root, "data/network.yml", []byte(strings.Replace(network, "vlan: null", "vlan: "+value, 1)))
+			decoded, _, err := labdata.ReadYAML(f.root, "data/network.yml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if vlan := decoded.(labdata.Object)["networks"].([]any)[0].(labdata.Object)["vlan"]; vlan != text {
+				t.Fatalf("vlan = %#v、期待値 %q", vlan, text)
 			}
 		})
 	}

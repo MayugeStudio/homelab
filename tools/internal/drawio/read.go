@@ -107,8 +107,9 @@ func Read(text string) (File, error) {
 				file.Pages++
 			}
 			// 子を持つ diagram は展開対象から外し、子孫の diagram は個別に調べる。
+			// draw.io は、既定の名前空間があっても、接頭辞のない diagram をページとして開く。
 			pageDepth = 0
-			if token.Name.Local == "diagram" && token.Name.Space == "" && namespaces[""] == "" {
+			if token.Name.Local == "diagram" && token.Name.Space == "" {
 				pageDepth, pageOffset = depth, int(decoder.InputOffset())
 				payload.Reset()
 			}
@@ -116,7 +117,8 @@ func Read(text string) (File, error) {
 			if pageDepth != 0 {
 				payload.Write(token)
 			}
-			if len(stack) == 0 && strings.TrimSpace(string(token)) != "" {
+			// ルートの外に置けるのは、XML の空白（空白、タブ、CR、LF）だけ。
+			if len(stack) == 0 && strings.Trim(string(token), " \t\r\n") != "" {
 				return file, errors.New("ルートの外に文字があります")
 			}
 		case xml.EndElement:
@@ -152,6 +154,12 @@ func Read(text string) (File, error) {
 	return file, nil
 }
 
+const (
+	xmlURI   = "http://www.w3.org/XML/1998/namespace"
+	xmlnsURI = "http://www.w3.org/2000/xmlns/"
+)
+
+// 名前空間の決まりに合わない要素は、Python 版（expat）と同じく読み込みの誤りにする。
 func readNamespaces(element xml.StartElement, inherited map[string]string) (map[string]string, error) {
 	namespaces := inherited
 	cloned := false
@@ -165,20 +173,47 @@ func readNamespaces(element xml.StartElement, inherited map[string]string) (map[
 		default:
 			continue
 		}
+		// xml は決まった名前空間にだけ結び付けられ、xmlns は宣言できない。
+		// 接頭辞を空の名前空間に結び付けることもできない。
+		if (prefix == "xml") != (attr.Value == xmlURI) || prefix == "xmlns" || attr.Value == xmlnsURI ||
+			(prefix != "" && attr.Value == "") {
+			return nil, errors.New("XML の名前空間の宣言が正しくありません")
+		}
 		if !cloned {
 			namespaces = maps.Clone(inherited)
 			cloned = true
 		}
 		namespaces[prefix] = attr.Value
 	}
-	err := errors.New("XML の接頭辞が宣言されていません")
-	if element.Name.Space != "" && namespaces[element.Name.Space] == "" {
-		return nil, err
+	// Go の読み込みは、コロンで始まるか終わる名前を、接頭辞のない名前として返す。
+	if strings.Contains(element.Name.Local, ":") {
+		return nil, errors.New("XML の名前が正しくありません")
 	}
+	undeclared := errors.New("XML の接頭辞が宣言されていません")
+	if element.Name.Space != "" && namespaces[element.Name.Space] == "" {
+		return nil, undeclared
+	}
+	// 属性は、接頭辞を名前空間に直して比べる。宣言は、宣言用の名前空間に置いて比べる。
+	seen := make(map[xml.Name]bool)
 	for _, attr := range element.Attr {
-		if prefix := attr.Name.Space; prefix != "" && prefix != "xmlns" && namespaces[prefix] == "" {
-			return nil, err
+		name := attr.Name
+		switch {
+		case strings.Contains(name.Local, ":"):
+			return nil, errors.New("XML の名前が正しくありません")
+		case name.Space == "xmlns":
+			name.Space = xmlnsURI
+		case name.Space == "" && name.Local == "xmlns":
+			name = xml.Name{Space: xmlnsURI}
+		case name.Space != "":
+			if namespaces[name.Space] == "" {
+				return nil, undeclared
+			}
+			name.Space = namespaces[name.Space]
 		}
+		if seen[name] {
+			return nil, errors.New("XML の属性が重複しています")
+		}
+		seen[name] = true
 	}
 	return namespaces, nil
 }

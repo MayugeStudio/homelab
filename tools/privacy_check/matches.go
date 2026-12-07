@@ -14,7 +14,15 @@ const space = `\p{Z}\t-\r\x1c-\x1f\x85`
 const ip4Atom = `(?:[0-9]{1,3}\.){3}[0-9]{1,3}`
 const secretValue = `("[^"]+"|'[^']+'|[^\s"'\x60,;}#]+)`
 
-var foldPython = strings.NewReplacer("ı", "i", "İ", "i", "ſ", "s")
+// Python の re は、大文字と小文字を区別しないとき、次の文字を同じ文字として扱う。
+// Go の (?i) では同じにならないものがあるので、照合の前にそろえる。
+// Unicode の全部の文字で、そろえたあとの扱いが Python 3.13 と同じになることを確かめた。
+var foldPython = strings.NewReplacer(
+	"ı", "i", "İ", "i", "ſ", "s",
+	"\u1fd3", "\u0390", // どちらも ΐ
+	"\u1fe3", "\u03b0", // どちらも ΰ
+	"\ufb06", "\ufb05", // ﬆ（st）と ﬅ（ſt）
+)
 
 func lowerASCII(text string) string {
 	return strings.Map(func(r rune) rune {
@@ -41,7 +49,6 @@ var (
 	wildcardLine  = compile(`(?im)^[ \t]*(?:(?:access-list \S+ |\p{Nd}+ +)?(?:permit|deny) |(?:no )?network )[^\r\n]*`)
 	wildcardNamed = compile(`(?i)wildcard(?:[ -]mask)?[ \t:=]+(` + ip4Atom + ")")
 	wildcardGap   = compile(`^[ \t]+$`)
-	routerValue   = compile(`(?i)(?:[` + word + `-]*?(?:password|secret|key|passphrase|psk)|mac-address|admin-mac|serial-number|ssid)=("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s;"']+)`)
 	routerComment = compile(`(?im)^[ \t]*#[ \t]*(?:serial number|software id)`)
 	tokens        = compile(`(?:gh[pos]_[` + word + `]{16,}|github_pat_[` + word + `]{16,}|sk-ant-[` + word + `-]{12,}|sk-[` + word + `-]{16,}|AIza[0-9A-Za-z_-]{35}|AKIA[A-Z0-9]{16}|xox[baprs]-[` + word + `-]{12,})`)
 	key           = compile(`-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----`)
@@ -50,18 +57,24 @@ var (
 	cloud         = compile(`(?i)[` + word + `.-]+\.sn\.mynetname\.net`)
 )
 
+// 秘密の型は、頭で直前の 1 文字を読む。その文字が語の文字（RouterOS と YAML では - も）なら、
+// そこからは照合を始めない。Python 版の \b と (?<![\w-]) に当たる。
+// 境界を型の中で調べるので、境界に合わない候補から探し直さずに済む。
+func secretPattern(extra, body string) *regexp.Regexp {
+	return compile(`[^` + word + extra + `]` + body)
+}
+
 var secrets = []struct {
 	rule    string
 	pattern *regexp.Regexp
-	extra   string
 }{
-	{"IOS type 7", compile(`(?i)(?:secret|password)\s+7\s+("[^"]+"|'[^']+'|[^\s"'\x60]+)`), ""},
-	{"RouterOS 秘密パラメーター", routerValue, "-"},
-	{"IOS secret", compile(`(?i)(?:enable\s+secret(?:\s+level\s+\p{Nd}+)?|username\s+\S+[^\r\n]*?\s+secret)\s+(?:\p{Nd}\s+)?` + secretValue), ""},
-	{"IOS SNMP", compile(`(?i)snmp-server\s+(?:community|host\s+\S+(?:\s+vrf\s+\S+)?(?:\s+(?:traps|informs))?(?:\s+version\s+(?:1|2c|3\s+(?:auth|noauth|priv)))?)\s+` + secretValue), ""},
-	{"IOS 鍵", compile(`(?i)(?:key-string(?:\s+\p{Nd})?|ip\s+ospf\s+message-digest-key\s+\p{Nd}+\s+\S+(?:\s+\p{Nd})?)\s+` + secretValue), ""},
-	{"IOS 識別子", compile(`(?i)(?:(?:power supply|top assembly)\s+serial number\s*:?\s+|[A-Z][` + word + ` ]*serial number\s*:\s*|processor board ID\s+|S[N]:\s*)` + secretValue), ""},
-	{"YAML 秘密パラメーター", compile(`(?i)["']?(?:password|psk)["']?:[ \t]+` + secretValue), "-"},
+	{"IOS type 7", secretPattern("", `(?i)(?:secret|password)\s+7\s+("[^"]+"|'[^']+'|[^\s"'\x60]+)`)},
+	{"RouterOS 秘密パラメーター", secretPattern("-", `(?i)(?:[`+word+`-]*?(?:password|secret|key|passphrase|psk)|mac-address|admin-mac|serial-number|ssid)=("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s;"']+)`)},
+	{"IOS secret", secretPattern("", `(?i)(?:enable\s+secret(?:\s+level\s+\p{Nd}+)?|username\s+\S+[^\r\n]*?\s+secret)\s+(?:\p{Nd}\s+)?`+secretValue)},
+	{"IOS SNMP", secretPattern("", `(?i)snmp-server\s+(?:community|host\s+\S+(?:\s+vrf\s+\S+)?(?:\s+(?:traps|informs))?(?:\s+version\s+(?:1|2c|3\s+(?:auth|noauth|priv)))?)\s+`+secretValue)},
+	{"IOS 鍵", secretPattern("", `(?i)(?:key-string(?:\s+\p{Nd})?|ip\s+ospf\s+message-digest-key\s+\p{Nd}+\s+\S+(?:\s+\p{Nd})?)\s+`+secretValue)},
+	{"IOS 識別子", secretPattern("", `(?i)(?:(?:power supply|top assembly)\s+serial number\s*:?\s+|[A-Z][`+word+` ]*serial number\s*:\s*|processor board ID\s+|S[N]:\s*)`+secretValue)},
+	{"YAML 秘密パラメーター", secretPattern("-", `(?i)["']?(?:password|psk)["']?:[ \t]+`+secretValue)},
 }
 
 var ignoredV4 = []netip.Prefix{
@@ -258,25 +271,23 @@ func lineRules(text string, denylist *regexp.Regexp, rules map[string]bool) {
 	if accepted(uuid, folded, func(_, end int) bool { return !isWord(after(folded, end)) }, anyValue) {
 		rules["ディスク UUID"] = true
 	}
+	// 行の前に改行を 1 つ足し、行頭の候補でも、型の頭で直前の 1 文字を読めるようにする。
+	padded := "\n" + folded
 	for _, secret := range secrets {
-		for offset := 0; offset < len(folded); {
-			match := secret.pattern.FindStringSubmatchIndex(folded[offset:])
+		for offset := 0; ; {
+			match := secret.pattern.FindStringSubmatchIndex(padded[offset:])
 			if match == nil {
 				break
 			}
-			start := offset + match[0]
-			if wordOr(before(folded, start), secret.extra) {
-				// 境界に合わない候補の中に、次の候補が始まることがある。
-				_, size := utf8.DecodeRuneInString(folded[start:])
-				offset = start + size
-				continue
-			}
-			value := strings.Trim(folded[offset+match[2]:offset+match[3]], "\"'")
+			value := strings.Trim(padded[offset+match[2]:offset+match[3]], "\"'")
 			if value != "" && value != "<REDACTED>" {
 				rules[secret.rule] = true
 				break
 			}
-			offset += match[1]
+			// 次の候補は、この値の直後から始まる。値の最後の 1 文字が、その候補の境界になる。
+			end := offset + match[1]
+			_, size := utf8.DecodeLastRuneInString(padded[:end])
+			offset = end - size
 		}
 	}
 	if accepted(routerComment, folded, func(_, end int) bool { return !isWord(after(folded, end)) }, anyValue) {

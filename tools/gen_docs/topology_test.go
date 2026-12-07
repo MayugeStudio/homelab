@@ -281,20 +281,34 @@ func TestTopologyGatewayAndRouting(t *testing.T) {
 	f := newFixture(t)
 	const path = "data/topology-style.yml"
 	base := string(read(t, f.root, path))
-	for _, config := range []struct{ name, gateway, routing string }{
-		{"outside", "gateway", "orthogonal"},
-		{"straight", "gateway", "straight"},
-		{"inside", "router", "orthogonal"},
-		{"member", "client", "orthogonal"},
-		{"none", "", "orthogonal"},
+	for _, config := range []struct {
+		name, gateway, routing string
+		side                   bool
+	}{
+		{"outside", "gateway", "orthogonal", false},
+		{"straight", "gateway", "straight", false},
+		{"inside", "router", "orthogonal", false},
+		{"switch", "switch", "orthogonal", false},
+		{"side", "gateway", "orthogonal", true},
+		{"switch-side", "switch", "orthogonal", true},
+		{"member", "client", "orthogonal", false},
+		{"none", "", "orthogonal", false},
 	} {
 		t.Run(config.name, func(t *testing.T) {
 			write(t, f.root, path, []byte(strings.Replace(base, "routing: orthogonal", "routing: "+config.routing, 1)))
 			data := sampleTopology()
 			data.InternetGateway = config.gateway
+			if config.side {
+				// ラボの外のネットワークを、幹のいちばん下のスイッチだけにつなぐ。
+				data.Networks = append(data.Networks, labdata.Object{"id": "side", "name": "side", "cidr": "203.0.113.32/28", "in_lab": false})
+				data.Addresses = append(data.Addresses, labdata.Object{"device": "switch", "network": "side", "ip": "203.0.113.33"})
+			}
 			cells := generateTopology(t, f.root, data)
 			if _, found := cells["internet"]; found != (config.gateway != "") {
 				t.Fatal("インターネットの雲の有無が違います")
+			}
+			if _, found := cells["line-device-switch-network-side"]; config.side && (!found || !strings.Contains(cells["network-side"].Style, "container=1")) {
+				t.Fatal("スイッチから、ラボの外のネットワークの枠へ線を引いていません")
 			}
 			for _, cell := range cells {
 				if cell.Source == "internet" && cell.Target != "device-"+config.gateway {

@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func findings(path string, data []byte, deny *regexp.Regexp, honorAllow bool) []Finding {
@@ -180,14 +181,38 @@ func TestAdjacentSecretCandidates(t *testing.T) {
 	})
 }
 
+// 境界に合わない候補が長い行に並んでも、行の長さの 2 乗の時間はかからない。
+func TestLongLineSecretCandidates(t *testing.T) {
+	cases := []struct{ name, line, rule string }{
+		{"IOS 識別子", "1" + strings.Repeat("a", 100_000) + " System serial " + "number: x", "IOS 識別子"},
+		{"IOS secret", strings.Repeat("xusername a ", 10_000) + "username b " + fmt.Sprintf("secret %d %s", 0, "v"), "IOS secret"},
+		{"RouterOS", strings.Repeat("xssid=", 20_000) + " ssid" + "=v", "RouterOS 秘密パラメーター"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			done := make(chan []Finding, 1)
+			go func() { done <- findings("fixture.txt", []byte(c.line), nil, true) }()
+			select {
+			case found := <-done:
+				if len(found) != 1 || found[0].Rule != c.rule {
+					t.Fatalf("検出 %v、期待値 %s", found, c.rule)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("5 秒たっても終わりません")
+			}
+		})
+	}
+}
+
 func TestUnicodeCaseMatching(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "deny.txt")
-	put(t, path, []byte("fixture-marker\nunıque-marker"))
+	// 後ろの 3 組は、見た目が同じで符号が違う。片方を拒否語リストに、もう片方を本文に書く。
+	put(t, path, []byte("fixture-marker\nunıque-marker\n\u0390-marker\n\u1fe3-marker\n\ufb05-marker"))
 	deny, err := loadDenylist("", path, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, marker := range []string{"FİXTURE-MARKER", "fıxture-marker", "unique-marker"} {
+	for _, marker := range []string{"FİXTURE-MARKER", "fıxture-marker", "unique-marker", "\u1fd3-marker", "\u03b0-marker", "\ufb06-marker"} {
 		t.Run(marker, func(t *testing.T) {
 			assertRules(t, "fixture.txt", marker, deny, true, "拒否語")
 		})
@@ -299,6 +324,39 @@ func TestDrawioNestedAndPartialPages(t *testing.T) {
 		!strings.Contains(stderr.String(), "fixture.drawio:2: メール") ||
 		!strings.Contains(stderr.String(), "fixture.drawio:1: Draw.io の読み込み") {
 		t.Fatalf("終了コード %d、出力 %q", code, stderr.String())
+	}
+}
+
+// 名前空間の決まりは、Python 版（expat）と同じに扱う。draw.io と同じく、既定の名前空間があってもページを開く。
+func TestDrawioNamespaces(t *testing.T) {
+	address := "sample@" + "example.invalid"
+	page := strings.TrimSuffix(strings.TrimPrefix(diagramXML(t, address), "<mxfile>"), "</mxfile>")
+	t.Run("default", func(t *testing.T) {
+		assertRules(t, "fixture.drawio", `<mxfile xmlns="urn:fixture">`+page+"</mxfile>", nil, true, "メール")
+	})
+	xmlURI, xmlnsURI := "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2000/xmlns/"
+	for _, source := range []string{
+		`<mxfile xmlns="" xmlns:xml="` + xmlURI + `" xml:lang="ja"><diagram/></mxfile>`,
+		"<mxfile><diagram/></mxfile> \t\r\n",
+	} {
+		t.Run(source, func(t *testing.T) { assertRules(t, "fixture.drawio", source, nil, true) })
+	}
+	for _, source := range []string{
+		`<mxfile a="1" a="2"><diagram/></mxfile>`,
+		`<mxfile xmlns:x="urn:fixture" xmlns:y="urn:fixture" x:a="1" y:a="2"><diagram/></mxfile>`,
+		`<mxfile xmlns:x="urn:fixture" xmlns:x="urn:fixture"><diagram/></mxfile>`,
+		`<mxfile xmlns:x=""><diagram/></mxfile>`,
+		`<mxfile xmlns:xml="urn:fixture"><diagram/></mxfile>`,
+		`<mxfile xmlns:x="` + xmlURI + `"><diagram/></mxfile>`,
+		`<mxfile xmlns="` + xmlURI + `"><diagram/></mxfile>`,
+		`<mxfile xmlns:xmlns="urn:fixture"><diagram/></mxfile>`,
+		`<mxfile xmlns="` + xmlnsURI + `"><diagram/></mxfile>`,
+		`<mxfile xmlns:x="` + xmlnsURI + `"><diagram/></mxfile>`,
+		`<mxfile><:diagram/></mxfile>`,
+		`<mxfile><diagram :a="1"/></mxfile>`,
+		"<mxfile><diagram/></mxfile>" + string(rune(0xa0)),
+	} {
+		t.Run(source, func(t *testing.T) { assertRules(t, "fixture.drawio", source, nil, true, "Draw.io の読み込み") })
 	}
 }
 

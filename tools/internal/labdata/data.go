@@ -39,6 +39,8 @@ var (
 	yamlLine      = regexp.MustCompile("(?:^| )line ([0-9]+):")
 	yaml11Integer = regexp.MustCompile(`^[-+]?(?:0b[01_]+|0[0-7_]+|0x[0-9a-fA-F_]+|0|[1-9][0-9_]*)$`)
 	yaml11Float   = regexp.MustCompile(`^(?:[-+]?[0-9][0-9_]*\.[0-9_]*(?:[eE][-+][0-9]+)?|\.[0-9_]+(?:[eE][-+][0-9]+)?|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$`)
+	// YAML 1.1 では、1:30 や 1:30.5 のような値が 60 進数の数になる。
+	yaml11Base60 = regexp.MustCompile(`^(?:[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*)$`)
 )
 
 func ReadYAML(root, relative string) (any, *yaml.Node, error) {
@@ -69,7 +71,9 @@ func ReadYAML(root, relative string) (any, *yaml.Node, error) {
 		}
 		return nil, nil, fmt.Errorf("%s: YAML の形式が正しくありません (%s 行目)", relative, line)
 	}
-	resolveYAML11(&node)
+	if err := resolveYAML11(&node); err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", relative, err)
+	}
 	if err := checkKeys(&node); err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", relative, err)
 	}
@@ -80,9 +84,13 @@ func ReadYAML(root, relative string) (any, *yaml.Node, error) {
 	return value, &node, nil
 }
 
-func resolveYAML11(node *yaml.Node) {
+func resolveYAML11(node *yaml.Node) error {
 	// 以前の読み込みと同じ型になるよう、引用符とタグのない値を補正する。
 	if node.Kind == yaml.ScalarNode && node.Style == 0 {
+		// 60 進数の数として読むと、書いた人の意図と違いやすい。数か文字列かを書き分けてもらう。
+		if yaml11Base60.MatchString(node.Value) {
+			return fmt.Errorf("%d 行目の %s は 60 進数の数とも読めます。文字列なら引用符で囲み、数なら 10 進数で書いてください", node.Line, node.Value)
+		}
 		switch node.Tag {
 		case "!!str":
 			switch node.Value {
@@ -98,8 +106,11 @@ func resolveYAML11(node *yaml.Node) {
 		}
 	}
 	for _, child := range node.Content {
-		resolveYAML11(child)
+		if err := resolveYAML11(child); err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
 func checkKeys(node *yaml.Node) error {
