@@ -24,6 +24,7 @@ type Object = map[string]any
 
 type Data struct {
 	Devices, Networks, Addresses []Object
+	InternetGateway              string
 }
 
 func objects(value any) []Object {
@@ -299,6 +300,7 @@ func Load(root string) (Data, error) {
 		case "network":
 			result.Networks = objects(data["networks"])
 			result.Addresses = objects(data["addresses"])
+			result.InternetGateway, _ = data["internet_gateway"].(string)
 		case "inventory":
 			inventory = node
 			inventoryValue = data
@@ -324,6 +326,9 @@ func semanticErrors(data Data, inventory *yaml.Node, inventoryValue Object) []st
 			add("hardware.yml: ", "機器 ID が重複しています ("+id+")")
 		}
 		devices[id] = true
+	}
+	if data.InternetGateway != "" && !devices[data.InternetGateway] {
+		add("network.yml: ", "internet_gateway が機器一覧にありません")
 	}
 	for _, network := range data.Networks {
 		id := network["id"].(string)
@@ -363,12 +368,12 @@ func semanticErrors(data Data, inventory *yaml.Node, inventoryValue Object) []st
 		if !exists {
 			add(label, " のネットワークが存在しません")
 		}
-		if value == "dhcp" {
+		if value == "dhcp" || value == "unknown" {
 			continue
 		}
 		ip := ipv4(value)
 		if !ip.IsValid() {
-			add(label, " の ip は dhcp または IPv4 アドレスを指定してください")
+			add(label, " の ip は dhcp、unknown、または IPv4 アドレスを指定してください")
 			continue
 		}
 		if cidr.IsValid() && !cidr.Contains(ip) {

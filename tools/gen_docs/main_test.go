@@ -45,6 +45,9 @@ func newFixture(t *testing.T) fixture {
 		path := "data/schema/" + name + ".json"
 		write(t, root, path, read(t, repo.Root(), path))
 	}
+	for _, path := range []string{"data/topology-style.yml", "data/schema/topology-style.json"} {
+		write(t, root, path, read(t, repo.Root(), path))
+	}
 	return fixture{
 		root: root,
 		hardware: labdata.Object{"devices": []labdata.Object{{
@@ -169,8 +172,8 @@ func TestSchemaAndDuplicateKeys(t *testing.T) {
 func TestBadCIDRAndIP(t *testing.T) {
 	f := newFixture(t)
 	f.network["networks"].([]labdata.Object)[0]["cidr"] = "192.0.2.1/24"
-	f.network["addresses"].([]labdata.Object)[0]["ip"] = "unknown"
+	f.network["addresses"].([]labdata.Object)[0]["ip"] = "要確認"
 	f.save(t)
 	_, err := labdata.Load(f.root)
-	expectErrors(t, err, "CIDR は IPv4", "dhcp または IPv4")
+	expectErrors(t, err, "CIDR は IPv4", "dhcp、unknown、または IPv4")
 }

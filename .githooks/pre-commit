@@ -8,14 +8,14 @@ if ! go run ./tools/privacy_check --staged; then
     exit 1
 fi
 
-unstaged=$(git ls-files --modified --others --exclude-standard -- data/ docs/generated/ inventory/hosts.yml)
+unstaged=$(git ls-files --modified --others --exclude-standard -- data/ docs/generated/ docs/diagrams/topology.drawio inventory/hosts.yml)
 if [ -n "$unstaged" ]; then
-    printf '%s\n' '正本と生成済み Markdown にステージされていない変更があります。' >&2
+    printf '%s\n' '正本、構成図の見た目、または生成結果にステージされていない変更があります。' >&2
     exit 1
 fi
 
 if ! go run ./tools/gen_docs --check; then
-    printf '%s\n' 'go run ./tools/gen_docs を実行し、生成した Markdown をステージしてください。' >&2
+    printf '%s\n' 'go run ./tools/gen_docs を実行し、生成した Markdown と構成図をステージしてください。' >&2
     exit 1
 fi
 

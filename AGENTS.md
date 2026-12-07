@@ -29,8 +29,9 @@
 
 | 種類 | 置き場所 | 編集のしかた |
 | --- | --- | --- |
-| 設計の正本 | `data/*.yml`、`inventory/hosts.yml` | 直接編集する |
-| 生成した文書 | `docs/generated/` | 手で編集しない。`go run ./tools/gen_docs` で作り直す |
+| 設計の正本 | `data/hardware.yml`、`data/network.yml`、`inventory/hosts.yml` | 直接編集する |
+| 構成図の見た目 | `data/topology-style.yml` | 直接編集する |
+| 生成した文書と構成図 | `docs/generated/`、`docs/diagrams/topology.drawio` | 手で編集しない。`go run ./tools/gen_docs` で作り直す |
 
 - 設定の項目（VLAN、アドレス、ポートの役割など）は、正本に書いて公開してよい。機器の設定を丸ごと載せることはしない（2026-12-06 に管理者が決定）
 - 機器の構成が変わったら、正本を直して `go run ./tools/gen_docs` で文書を作り直す

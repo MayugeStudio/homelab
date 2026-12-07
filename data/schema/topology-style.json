@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "required": ["colors", "typography", "layout", "lines", "show", "unknown"],
+  "additionalProperties": false,
+  "properties": {
+    "colors": {
+      "type": "object",
+      "required": ["background", "text", "detail", "device_fill", "device_border", "outside_fill", "outside_border", "lab_fill", "lab_border", "network_fill", "network_border", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "background": {"$ref": "#/$defs/color"},
+        "text": {"$ref": "#/$defs/color"},
+        "detail": {"$ref": "#/$defs/color"},
+        "device_fill": {"$ref": "#/$defs/color"},
+        "device_border": {"$ref": "#/$defs/fill"},
+        "outside_fill": {"$ref": "#/$defs/color"},
+        "outside_border": {"$ref": "#/$defs/fill"},
+        "lab_fill": {"$ref": "#/$defs/color"},
+        "lab_border": {"$ref": "#/$defs/fill"},
+        "network_fill": {"$ref": "#/$defs/fill"},
+        "network_border": {"$ref": "#/$defs/fill"},
+        "line": {"$ref": "#/$defs/color"}
+      }
+    },
+    "typography": {
+      "type": "object",
+      "required": ["font_family", "name_size", "detail_size"],
+      "additionalProperties": false,
+      "properties": {
+        "font_family": {"type": "string", "minLength": 1, "pattern": "^[^;\\r\\n]+$"},
+        "name_size": {"type": "integer", "minimum": 8, "maximum": 32},
+        "detail_size": {"type": "integer", "minimum": 8, "maximum": 32}
+      }
+    },
+    "layout": {
+      "type": "object",
+      "required": ["padding", "gap", "row_gap", "corner_radius"],
+      "additionalProperties": false,
+      "properties": {
+        "padding": {"type": "integer", "minimum": 8, "maximum": 64},
+        "gap": {"type": "integer", "minimum": 8, "maximum": 96},
+        "row_gap": {"type": "integer", "minimum": 24, "maximum": 160},
+        "corner_radius": {"type": "integer", "minimum": 0, "maximum": 32}
+      }
+    },
+    "lines": {
+      "type": "object",
+      "required": ["routing", "width", "frame_width", "lab_dashed"],
+      "additionalProperties": false,
+      "properties": {
+        "routing": {"enum": ["orthogonal", "straight"]},
+        "width": {"type": "integer", "minimum": 1, "maximum": 4},
+        "frame_width": {"type": "integer", "minimum": 1, "maximum": 4},
+        "lab_dashed": {"type": "boolean"}
+      }
+    },
+    "show": {
+      "type": "object",
+      "required": ["ip", "cidr", "vlan", "gateway", "dhcp", "role"],
+      "additionalProperties": false,
+      "properties": {
+        "ip": {"type": "boolean"},
+        "cidr": {"type": "boolean"},
+        "vlan": {"type": "boolean"},
+        "gateway": {"type": "boolean"},
+        "dhcp": {"type": "boolean"},
+        "role": {"type": "boolean"}
+      }
+    },
+    "unknown": {
+      "type": "object",
+      "required": ["label", "dashed"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"type": "string", "minLength": 1},
+        "dashed": {"type": "boolean"}
+      }
+    }
+  },
+  "$defs": {
+    "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+    "fill": {"anyOf": [{"$ref": "#/$defs/color"}, {"enum": ["none"]}]}
+  }
+}

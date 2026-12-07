@@ -12,6 +12,7 @@ import (
 	"homelab/tools/internal/cli"
 	"homelab/tools/internal/labdata"
 	"homelab/tools/internal/repo"
+	"homelab/tools/internal/topology"
 )
 
 //go:embed *.md.tmpl
@@ -106,7 +107,11 @@ func generate(root string, check bool) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var differences []string
+	type output struct {
+		path  string
+		bytes []byte
+	}
+	var outputs []output
 	for _, document := range []struct {
 		name string
 		page any
@@ -117,21 +122,29 @@ func generate(root string, check bool) ([]string, error) {
 		if err := templates.ExecuteTemplate(&content, document.name+".tmpl", document.page); err != nil {
 			return nil, err
 		}
-		relative := "docs/generated/" + document.name
-		path := filepath.Join(root, relative)
+		outputs = append(outputs, output{"docs/generated/" + document.name, content.Bytes()})
+	}
+	diagram, err := topology.Generate(root, data)
+	if err != nil {
+		return nil, err
+	}
+	outputs = append(outputs, output{topology.Path, diagram})
+	var differences []string
+	for _, file := range outputs {
+		path := filepath.Join(root, file.path)
 		if check {
 			current, err := os.ReadFile(path)
 			if err != nil && !os.IsNotExist(err) && repo.IsFile(path) {
 				return nil, err
 			}
-			if err != nil || !bytes.Equal(current, content.Bytes()) {
-				differences = append(differences, relative)
+			if err != nil || !bytes.Equal(current, file.bytes) {
+				differences = append(differences, file.path)
 			}
 		} else {
 			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 				return nil, err
 			}
-			if err := os.WriteFile(path, content.Bytes(), 0644); err != nil {
+			if err := os.WriteFile(path, file.bytes, 0644); err != nil {
 				return nil, err
 			}
 		}
@@ -140,7 +153,7 @@ func generate(root string, check bool) ([]string, error) {
 }
 
 func main() {
-	command := cli.Command{Name: "gen_docs", Description: "正本から Markdown を生成する", Options: []cli.Option{{Name: "--check", Help: "生成済みのファイルとの差分を調べる"}}}
+	command := cli.Command{Name: "gen_docs", Description: "正本から Markdown と構成図を生成する", Options: []cli.Option{{Name: "--check", Help: "生成済みのファイルとの差分を調べる"}}}
 	args, code := command.Parse(os.Args[1:], os.Stdout, os.Stderr)
 	if code >= 0 {
 		os.Exit(code)

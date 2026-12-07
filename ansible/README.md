@@ -88,7 +88,7 @@ go run ./tools/export_diagrams --check
 
 図を更新したら `go run ./tools/export_diagrams` で SVG を生成する。Draw.io Desktop を自動で見つけられない場合は `DRAWIO_BIN` に実行ファイルを指定する。公開前には生成ファイルの差分も読み、機器名や自由記述欄に公開する意図のない情報が残っていないか確認する。
 
-コミット前にステージ済みの内容を検査するフックは、リポジトリのルートで次のように有効化できる。正本と生成した Markdown にステージされていない変更があると、フックはコミットを止める。ステージした Draw.io の図には、全ページの SVG もステージする。Linux では必要に応じて先に `chmod +x .githooks/pre-commit` を実行する。
+コミット前にステージ済みの内容を検査するフックは、リポジトリのルートで次のように有効化できる。正本、構成図の見た目、または生成結果にステージされていない変更があると、フックはコミットを止める。ステージした Draw.io の図には、全ページの SVG もステージする。Linux では必要に応じて先に `chmod +x .githooks/pre-commit` を実行する。
 
 ```sh
 git config --local core.hooksPath .githooks
