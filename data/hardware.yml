@@ -53,7 +53,7 @@ devices:
   - id: pi-cachedns
     name: Raspberry Pi（キャッシュ DNS）
     category: server
-    role: キャッシュ DNS
+    role: キャッシュ DNS。Tailscale、secowl、blog-editor、Anki 同期も、ここに置く予定
     vendor: Raspberry Pi
     model: unknown
     cpu: unknown
@@ -65,9 +65,9 @@ devices:
     in_lab: true
 
   - id: pi-git
-    name: Raspberry Pi（Git）
+    name: Raspberry Pi（予備）
     category: server
-    role: Git サーバー
+    role: 予備
     vendor: Raspberry Pi
     model: unknown
     cpu: unknown
@@ -77,11 +77,12 @@ devices:
     os: unknown
     status: active
     in_lab: true
+    notes: 2026-12-07 に、Git サーバーは置かないことにした。いま動いているものは、実機で確かめていない
 
   - id: pi-log
-    name: Raspberry Pi（ログ・権威 DNS）
+    name: Raspberry Pi（予備）
     category: server
-    role: ログ収集と権威 DNS
+    role: 予備
     vendor: Raspberry Pi
     model: unknown
     cpu: unknown
@@ -91,6 +92,7 @@ devices:
     os: unknown
     status: active
     in_lab: true
+    notes: 2026-12-07 に、ログ集めと権威 DNS は置かないことにした。いま動いているものは、実機で確かめていない
 
   - id: desktop
     name: デスクトップ PC

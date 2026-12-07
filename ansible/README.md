@@ -70,7 +70,7 @@ ansible-playbook -i ../inventory/hosts.yml -i ../../homelab-private/inventory/ s
 注意:
 
 - `anki` と `secowl` は `build: always` なので、毎回作り直されて changed になる。更新を確実に反映するため
-- 同じラズパイに secowl と blog-editor を置くと、8080 がぶつかる。blog-editor は host_vars の `blog_editor_port` で変えられる
+- secowl と blog-editor は、同じラズパイに置く。どちらも既定は 8080 なので、`inventory/hosts.yml` の `blog_editor_port` で、blog-editor を 8082（プレビューは 8083）にずらした
 
 ## 公開前に確認する
 

@@ -8,7 +8,7 @@ User=blog
 WorkingDirectory=/srv/blog
 # パスワードは ps やユニットファイルに出さないよう EnvironmentFile で渡す
 EnvironmentFile=/etc/blog-editor.env
-ExecStart=/usr/local/bin/blog-editor -repo /srv/blog/blog -addr :8080 -preview-addr :8081
+ExecStart=/usr/local/bin/blog-editor -repo /srv/blog/blog -addr :8082 -preview-addr :8083
 Restart=on-failure
 
 [Install]

@@ -6,8 +6,8 @@ Go の単一バイナリなので Docker は使わず、systemd で動かす。
 
 | 項目 | 値 |
 | --- | --- |
-| 置き場所 | 未決定（10.0.20.10〜12 のどれか） |
-| ポート | 8080（エディタ）、8081（プレビュー） |
+| 置き場所 | 10.0.20.10 のラズパイ（2026-12-07 に決定） |
+| ポート | 8082（エディタ）、8083（プレビュー）。secowl が 8080 を使うので、既定の 8080 と 8081 からずらした |
 | 必要なもの | `hugo`、ブログリポジトリ（MayugeStudio/blog）の clone |
 
 ## デプロイ手順
@@ -37,4 +37,4 @@ sudo systemctl enable --now blog-editor
 
 - apt の `hugo` は古いことがある。ブログの `hugo.toml` が要求するバージョンと合わなければ、GitHub Releases の arm64 版を入れる。
 - blog-editor は保存するだけで、`git commit` / `push` はしない。公開するには Pi 上で push するか、別途仕組みを作る。
-- secowl も既定で 8080 を使う。同じ Pi に置くならどちらかのポートを変える。
+- secowl も 8080 を使う。同じラズパイに置くので、blog-editor のポートをずらした。Ansible で置くときは、`inventory/hosts.yml` の値を使う。

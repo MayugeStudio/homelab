@@ -40,5 +40,5 @@
 | --- | --- | --- |
 | Cisco Catalyst 3560 | 要確認 | — |
 | Raspberry Pi（キャッシュ DNS） | 10.0.20.10 | — |
-| Raspberry Pi（Git） | 10.0.20.11 | — |
-| Raspberry Pi（ログ・権威 DNS） | 10.0.20.12 | — |
+| Raspberry Pi（予備） | 10.0.20.11 | — |
+| Raspberry Pi（予備） | 10.0.20.12 | — |
