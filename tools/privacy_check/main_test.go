@@ -251,6 +251,25 @@ func TestDenylist(t *testing.T) {
 	}
 }
 
+func TestEmptyDenylistStops(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "sample.txt")
+	put(t, path, []byte("plain text"))
+	t.Setenv("HOMELAB_PRIVACY_DENYLIST", filepath.Join(root, "missing.txt"))
+	if code := run(root, []string{path}, io.Discard, io.Discard); code != 0 {
+		t.Fatalf("拒否語リストが無いときは、注意を出して続けるはずです: %d", code)
+	}
+	var stderr bytes.Buffer
+	if code := run(root, []string{"--denylist", "", path}, io.Discard, &stderr); code != 1 ||
+		!strings.Contains(stderr.String(), "漏えい検査を完了できません") {
+		t.Fatalf("空の --denylist で止まりません: %d %q", code, stderr.String())
+	}
+	t.Setenv("HOMELAB_PRIVACY_DENYLIST", "")
+	if code := run(root, []string{path}, io.Discard, io.Discard); code != 1 {
+		t.Fatalf("空の HOMELAB_PRIVACY_DENYLIST で止まりません: %d", code)
+	}
+}
+
 func TestStagedReadsIndex(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("HOMELAB_PRIVACY_DENYLIST", filepath.Join(root, "missing.txt"))

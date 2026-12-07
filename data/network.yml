@@ -7,6 +7,7 @@
 #   unknown … 存在するが、まだ実機で確かめていない（要確認）
 #   null    … その項目自体がない（例: 固定 IP なので DHCP サーバーはない）
 
+# 構成図で、インターネットからの線をつなぐ機器
 internet_gateway: home-router
 
 networks:
@@ -75,7 +76,7 @@ addresses:
 
   - device: c3560
     network: servers
-    ip: unknown
+    ip: unknown       # 推定。VLAN10 の PC から VLAN20 のラズパイに届くので、C3560 が VLAN 間をルーティングしていると考えた
 
   - device: pi-cachedns
     network: servers

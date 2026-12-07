@@ -8,12 +8,27 @@ import (
 	"strings"
 )
 
+// Root は、リポジトリのいちばん上のフォルダを返す。
+// Git の作業コピーでないとき（ZIP で取り出したときなど）は、作業フォルダから上へ go.mod を探す。
 func Root() string {
 	output, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
 	if err == nil {
 		return filepath.FromSlash(strings.TrimRight(string(output), "\r\n"))
 	}
-	return "."
+	dir, err := os.Getwd()
+	if err != nil {
+		return "."
+	}
+	for {
+		if IsFile(filepath.Join(dir, "go.mod")) {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "."
+		}
+		dir = parent
+	}
 }
 
 func Git(root string, args ...string) ([]byte, error) {

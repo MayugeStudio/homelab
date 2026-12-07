@@ -19,6 +19,9 @@ func loadDenylist(root, path string, stderr io.Writer) (*regexp.Regexp, error) {
 	if path == "" {
 		var set bool
 		path, set = os.LookupEnv("HOMELAB_PRIVACY_DENYLIST")
+		if set && path == "" {
+			return nil, fmt.Errorf("HOMELAB_PRIVACY_DENYLIST が空です")
+		}
 		if !set {
 			path = filepath.Join(filepath.Dir(root), "homelab-private", "privacy", "denylist.txt")
 		}
@@ -140,7 +143,13 @@ func run(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "--staged、--all、またはファイルやフォルダを指定してください")
 		return 1
 	}
-	deny, err := loadDenylist(root, parsed.Values["--denylist"], stderr)
+	var deny *regexp.Regexp
+	var err error
+	if parsed.Flags["--denylist"] && parsed.Values["--denylist"] == "" {
+		err = fmt.Errorf("--denylist が空です")
+	} else {
+		deny, err = loadDenylist(root, parsed.Values["--denylist"], stderr)
+	}
 	found := false
 	if err == nil {
 		err = scan(root, parsed.Paths, staged, all, deny, func(f Finding) {

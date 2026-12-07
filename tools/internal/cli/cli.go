@@ -25,7 +25,7 @@ type Arguments struct {
 }
 
 func (c Command) usage() string {
-	usage := "usage: " + c.Name + ".py [-h]"
+	usage := "usage: " + c.Name + " [-h]"
 	if len(c.Exclusive) > 0 {
 		usage += " [" + strings.Join(c.Exclusive, " | ") + "]"
 	}
@@ -50,7 +50,7 @@ func (c Command) usage() string {
 
 func (c Command) Error(stderr io.Writer, message string) int {
 	fmt.Fprintln(stderr, c.usage())
-	fmt.Fprintf(stderr, "%s.py: error: %s\n", c.Name, message)
+	fmt.Fprintf(stderr, "%s: error: %s\n", c.Name, message)
 	return 2
 }
 
