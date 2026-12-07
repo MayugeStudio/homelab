@@ -40,23 +40,21 @@
 | `ansible/` | 実機を読み取るプレイブックと、ラズパイにサービスを置くロール |
 | `services/` | サービスごとの手順と設定ファイル。自分で作るアプリは、要件定義書も置く |
 | `mcp/` | このリポジトリを、MCP でエージェントから読み書きする設定 |
-| `tools/` | 検査、文書の生成、図の書き出し |
+| `tools/` | 検査、文書の生成、図の書き出しと、それらのテスト |
 | `docs/` | 生成した文書、構成図、用語集 |
 | `explainers/` | 日付ごとの図解アーカイブ |
 | `notes/` | 日付とトピックごとの作業記録 |
-| `tests/` | ツールのテスト。合成データだけを使う |
 
 ## 使い方
 
-Python 3.11 以上で動きます。
+Go 1.24 以上で動きます。
 
 ```sh
-python -m pip install -r requirements-dev.txt
-python -m tools.labdata validate      # 正本とインベントリを検査する
-python -m tools.gen_docs              # docs/generated/ を作り直す
-python -m tools.privacy_check --all   # 秘密や識別子が混ざっていないか調べる
-python -m tools.export_diagrams       # 図を SVG に書き出す（draw.io が必要）
-python -m pytest -q
+go run ./tools/labdata validate      # 正本とインベントリを検査する
+go run ./tools/gen_docs              # docs/generated/ を作り直す
+go run ./tools/privacy_check --all   # 秘密や識別子が混ざっていないか調べる
+go run ./tools/export_diagrams       # 図を SVG に書き出す（draw.io が必要）
+go test ./...
 ```
 
 コミット前の検査を有効にするには、次を 1 回だけ実行します。

@@ -1,0 +1,20 @@
+> 自動生成。編集は data/network.yml へ
+
+# IP アドレス計画
+
+## ネットワーク
+
+| 名前 | CIDR | VLAN | ゲートウェイ | DHCP | ラボ内外 | メモ |
+| --- | --- | --- | --- | --- | --- | --- |
+{{range .Networks -}}
+| {{cell .Network.name}} | {{cell .Network.cidr}} | {{cell .Network.vlan}} | {{cell .Network.gateway}} | {{cell .DHCP}} | {{cell .Network.in_lab}} | {{cell .Network.notes}} |
+{{end -}}
+{{range .Networks}}
+## {{cell .Network.name}}（{{.Network.cidr}}）
+
+| 機器 | IP アドレス | メモ |
+| --- | --- | --- |
+{{range .Addresses -}}
+| {{cell (index $.Names .device)}} | {{cell .ip}} | {{cell .notes}} |
+{{end -}}
+{{end -}}

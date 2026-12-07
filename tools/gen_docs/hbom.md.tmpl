@@ -1,0 +1,14 @@
+> 自動生成。編集は data/hardware.yml へ
+
+# ハードウェア部品表
+
+**{{.Total}} 台**（{{.Breakdown}}）。要確認 **{{.Unknown}} 件**（表に表示しない項目も含む）。
+{{range .Statuses}}
+## {{.Label}}
+
+| 名前 | 役割 | 分類 | メーカー | 型番 | CPU | メモリ | ストレージ | OS | ラボ内外 | メモ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{range .Devices -}}
+| {{cell .name}} | {{cell .role}} | {{cell .category}} | {{cell .vendor}} | {{cell .model}} | {{cell .cpu}} | {{cell .memory}} | {{cell .storage}} | {{cell .os}} | {{cell .in_lab}} | {{cell .notes}} |
+{{end -}}
+{{end -}}
