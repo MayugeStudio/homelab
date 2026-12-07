@@ -145,6 +145,13 @@ func TestWildcardAndCrypt(t *testing.T) {
 	}
 }
 
+func TestAddressBoundaries(t *testing.T) {
+	// 最初の候補が直前の文字で除外されても、ハイフンの次に始まる候補を検査する。
+	overlapping := "x" + strings.Join([]string{"00", "00", "5e", "00", "52", "01", "02"}, "-")
+	assertRules(t, "fixture.txt", overlapping, nil, true, "MAC")
+	assertRules(t, "fixture.txt", "fe80"+"::1%eth0:", nil, true, "IPv6")
+}
+
 func TestIdentifiersAndStrictMode(t *testing.T) {
 	for _, host := range []string{"$", ".localhost"} {
 		assertRules(t, "fixture.txt", strings.Repeat("\\", 2)+fmt.Sprintf("wsl%s\\TestDistro\\home\\sample", host), nil, true, "ホームディレクトリ")

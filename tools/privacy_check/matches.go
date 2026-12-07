@@ -22,7 +22,7 @@ func compile(pattern string) *regexp.Regexp {
 }
 
 var (
-	mac           = compile(`(?i)(?:[0-9a-f]{2}(?::[0-9a-f]{2}){5}|[0-9a-f]{2}(?:-[0-9a-f]{2}){5}|[0-9a-f]{4}(?:\.[0-9a-f]{4}){2})`)
+	mac           = compile(`(?i)(?:^|[^` + word + `:])([0-9a-f]{2}(?::[0-9a-f]{2}){5}|[0-9a-f]{2}(?:-[0-9a-f]{2}){5}|[0-9a-f]{4}(?:\.[0-9a-f]{4}){2})`)
 	email         = compile(`[` + word + `.!#$%&'*+?^\x60{|}~-]+@[` + word + `-]+(?:\.[` + word + `-]+)+`)
 	userUnit      = compile(`^user@[0-9]+\.service$`)
 	uuid          = compile(`(?i)systemd-fsck@dev-disk-by\\x2duuid-[0-9a-f]{4,}(?:(?:-|\\x2d)[0-9a-f]+)*\.service`)
@@ -176,11 +176,14 @@ func lineRules(text string, denylist *regexp.Regexp, rules map[string]bool) {
 			return !wordOr(before(text, start), extra) && !wordOr(after(text, end), extra)
 		}
 	}
-	if accepted(mac, text, bounded(":"), func(value string) bool {
-		canonical := strings.NewReplacer(":", "", "-", "", ".", "").Replace(strings.ToLower(value))
-		return !strings.HasPrefix(canonical, "00005e0053")
-	}) {
-		rules["MAC"] = true
+	for _, match := range mac.FindAllStringSubmatchIndex(text, -1) {
+		if wordOr(after(text, match[3]), ":") {
+			continue
+		}
+		canonical := strings.NewReplacer(":", "", "-", "", ".", "").Replace(strings.ToLower(text[match[2]:match[3]]))
+		if !strings.HasPrefix(canonical, "00005e0053") {
+			rules["MAC"] = true
+		}
 	}
 	for _, value := range email.FindAllString(text, -1) {
 		value = strings.ToLower(value)
@@ -193,12 +196,18 @@ func lineRules(text string, denylist *regexp.Regexp, rules map[string]bool) {
 			rules["メール"] = true
 		}
 	}
-	if accepted(ipv6, text, func(start, end int) bool { return bounded(":")(start, end) && !followedByOctet(text, end) }, func(value string) bool {
-		raw, _, _ := strings.Cut(value, "%")
+	for _, match := range ipv6.FindAllStringIndex(text, -1) {
+		start := match[0]
+		raw, _, _ := strings.Cut(text[start:match[1]], "%")
+		// ゾーン名の直後が境界に合わなくても、% の手前までをアドレスとして検査する。
+		end := start + len(raw)
+		if !bounded(":")(start, end) || followedByOctet(text, end) {
+			continue
+		}
 		ip, _ := netip.ParseAddr(raw)
-		return sensitiveV6(ip)
-	}) {
-		rules["IPv6"] = true
+		if sensitiveV6(ip) {
+			rules["IPv6"] = true
+		}
 	}
 	var offsets map[int]bool
 	for _, match := range ipv4.FindAllStringIndex(text, -1) {
