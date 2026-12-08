@@ -60,7 +60,7 @@ devices:
     memory: unknown
     storage: unknown
     interfaces: unknown
-    os: unknown
+    os: Ubuntu（バージョン要確認）
     status: active
     in_lab: true
 
@@ -74,7 +74,7 @@ devices:
     memory: unknown
     storage: unknown
     interfaces: unknown
-    os: unknown
+    os: Ubuntu（バージョン要確認）
     status: active
     in_lab: true
     notes: 2026-12-07 に、Git サーバーは置かないことにした。いま動いているものは、実機で確かめていない
@@ -89,7 +89,7 @@ devices:
     memory: unknown
     storage: unknown
     interfaces: unknown
-    os: unknown
+    os: Ubuntu（バージョン要確認）
     status: active
     in_lab: true
     notes: 2026-12-07 に、ログ集めと権威 DNS は置かないことにした。いま動いているものは、実機で確かめていない
