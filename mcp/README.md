@@ -27,6 +27,6 @@ args = ["-y", "@modelcontextprotocol/server-filesystem", "<clone した場所の
 
 ## 使い方
 
-会話の最後に「今の話を homelab に記録して」と言えば、`AGENTS.md` のルールに従って `notes/` に書かれる。
+会話の最後に「今の話を homelab に記録して」と言えば、`AGENTS.md` のルールに従って、非公開リポジトリの `notes/` に書かれる。非公開リポジトリも、このリポジトリと同じフォルダに並べて clone しておく。
 
 filesystem MCP では git が使えないので、commit と push は手で行うか、homelab ディレクトリで作業しているエージェントに頼む。
