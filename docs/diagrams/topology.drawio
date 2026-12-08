@@ -1,7 +1,7 @@
 <!-- 自動生成。編集は data/hardware.yml・data/network.yml・data/topology-style.yml へ。 -->
 <mxfile host="app.diagrams.net">
   <diagram id="page-topology" name="ネットワーク構成">
-    <mxGraphModel dx="816" dy="695" grid="1" gridSize="8" page="0" background="#FFFFFF">
+    <mxGraphModel dx="816" dy="647" grid="1" gridSize="8" page="0" background="#FFFFFF">
       <root>
         <mxCell id="0"></mxCell>
         <mxCell id="1" value="枠・凡例" parent="0"></mxCell>
@@ -37,7 +37,7 @@
         <mxCell id="device-mikrotik-hex" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;MikroTik hEX&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;192.168.1.10 / 10.0.255.1&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.rect;prIcon=router;perimeter=ellipsePerimeter;fillColor=#6A4C9C;strokeColor=#FFFFFF;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
           <mxGeometry x="348" y="224" width="48" height="48" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="device-c3560" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;Cisco Catalyst 3560&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;10.0.255.2&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.rect;prIcon=l3_switch;fillColor=#6A4C9C;strokeColor=#FFFFFF;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
+        <mxCell id="device-c3560" value="&lt;div style=&#34;font-weight:400;line-height:1.4;margin-bottom:2px&#34;&gt;Cisco Catalyst 3560&lt;/div&gt;&lt;div style=&#34;font-size:11px;color:#525B56;line-height:1.4&#34;&gt;10.0.255.2 / 10.0.10.1 / 10.0.20.1&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;shape=mxgraph.cisco19.rect;prIcon=l3_switch;fillColor=#6A4C9C;strokeColor=#FFFFFF;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
           <mxGeometry x="348" y="336" width="48" height="48" as="geometry"></mxGeometry>
         </mxCell>
         <mxCell id="internet" value="&lt;div style=&#34;font-weight:400;line-height:1.4&#34;&gt;インターネット&lt;/div&gt;" style="sketch=0;html=1;aspect=fixed;pointerEvents=1;ellipse;shape=cloud;fillColor=#FFFFFF;strokeColor=#6A4C9C;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="layer-main">
@@ -58,7 +58,7 @@
         <mxCell id="line-device-mikrotik-hex-device-c3560" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-mikrotik-hex" target="device-c3560">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="line-device-c3560-device-desktop" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-desktop">
+        <mxCell id="line-device-c3560-device-desktop" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-desktop">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="372" y="416"></mxPoint>
@@ -66,7 +66,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="line-device-c3560-device-macbook" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-macbook">
+        <mxCell id="line-device-c3560-device-macbook" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-macbook">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="372" y="416"></mxPoint>
@@ -74,7 +74,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="line-device-c3560-device-mgmt-laptop" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-mgmt-laptop">
+        <mxCell id="line-device-c3560-device-mgmt-laptop" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-mgmt-laptop">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="372" y="416"></mxPoint>
@@ -82,7 +82,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="line-device-c3560-device-pi-cachedns" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-pi-cachedns">
+        <mxCell id="line-device-c3560-device-pi-cachedns" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-pi-cachedns">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="372" y="416"></mxPoint>
@@ -90,7 +90,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="line-device-c3560-device-pi-git" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-pi-git">
+        <mxCell id="line-device-c3560-device-pi-git" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-pi-git">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="372" y="416"></mxPoint>
@@ -98,22 +98,13 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="line-device-c3560-device-pi-log" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-pi-log">
+        <mxCell id="line-device-c3560-device-pi-log" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="layer-edges" source="device-c3560" target="device-pi-log">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="372" y="416"></mxPoint>
               <mxPoint x="730" y="416"></mxPoint>
             </Array>
           </mxGeometry>
-        </mxCell>
-        <mxCell id="legend-unknown-line" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#4472C4;strokeWidth=1;dashed=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="16" y="663" as="sourcePoint"></mxPoint>
-            <mxPoint x="48" y="663" as="targetPoint"></mxPoint>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="legend-unknown-label" value="要確認" style="text;align=left;verticalAlign=middle;html=1;fontFamily=Hiragino Sans, Yu Gothic, Meiryo, sans-serif;fontSize=12;fontColor=#2C302E;" vertex="1" parent="1">
-          <mxGeometry x="56" y="647" width="56" height="32" as="geometry"></mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>

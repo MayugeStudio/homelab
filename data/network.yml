@@ -42,7 +42,7 @@ networks:
     name: サーバー
     cidr: 10.0.20.0/24
     vlan: 20
-    gateway: unknown        # C3560 の SVI と推定
+    gateway: 10.0.20.1      # 2026-12-08 に ping と Cisco の SSH が応答した。C3560 の SVI と推定
     dhcp_server: null       # 固定 IP
     in_lab: true
     notes: ラズパイ 3 台を固定 IP で置く
@@ -77,11 +77,11 @@ addresses:
 
   - device: c3560
     network: clients
-    ip: unknown
+    ip: 10.0.10.1     # 2026-12-08 に確かめた。Cisco の SSH が応答し、MAC アドレスの製造元も Cisco だった
 
   - device: c3560
     network: servers
-    ip: unknown       # 推定。VLAN10 の PC から VLAN20 のラズパイに届くので、C3560 が VLAN 間をルーティングしていると考えた
+    ip: 10.0.20.1     # 2026-12-08 に確かめた。Cisco の SSH が応答した。VLAN10 の PC から VLAN20 のラズパイに届くので、C3560 が VLAN 間をルーティングしていると考えた
 
   - device: pi-cachedns
     network: servers
