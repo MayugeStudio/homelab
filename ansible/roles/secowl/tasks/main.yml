@@ -8,6 +8,8 @@
   ansible.posix.synchronize:
     src: "{{ secowl_src | default(lookup('env', 'HOME') + '/Documents/programming/secowl') }}/"
     dest: /opt/secowl/
+    use_ssh_args: true
+    verify_host: true
     delete: true
     rsync_opts: ["--exclude=.git", "--exclude=network-news", "--exclude=news.db", "--exclude=.DS_Store"]
 

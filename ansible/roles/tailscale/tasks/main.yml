@@ -1,0 +1,26 @@
+- name: Ubuntu であることを確認する
+  ansible.builtin.assert:
+    that: ansible_facts.distribution == 'Ubuntu'
+
+- name: Tailscale の署名鍵を取得する
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts.distribution_release }}.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: '0644'
+
+- name: Tailscale のパッケージ配布元を登録する
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/tailscale.list
+    content: "deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu {{ ansible_facts.distribution_release }} main\n"
+    mode: '0644'
+
+- name: Tailscale をインストールする
+  ansible.builtin.apt:
+    name: tailscale
+    update_cache: true
+
+- name: tailscaled を起動する
+  ansible.builtin.systemd_service:
+    name: tailscaled
+    state: started
+    enabled: true

@@ -55,12 +55,12 @@ devices:
     category: server
     role: キャッシュ DNS。Tailscale、secowl、blog-editor、Anki 同期も、ここに置く予定
     vendor: Raspberry Pi
-    model: unknown
-    cpu: unknown
-    memory: unknown
-    storage: unknown
+    model: Raspberry Pi 4 Model B Rev 1.5
+    cpu: 4 論理 CPU（OS 認識値）
+    memory: 約 3.7 GiB（OS 認識値）
+    storage: 58.2 GiB（MMC）
     interfaces: unknown
-    os: Ubuntu（バージョン要確認）
+    os: Ubuntu 26.04（arm64）
     status: active
     in_lab: true
 
@@ -69,30 +69,30 @@ devices:
     category: server
     role: 予備
     vendor: Raspberry Pi
-    model: unknown
-    cpu: unknown
-    memory: unknown
-    storage: unknown
+    model: Raspberry Pi 4 Model B Rev 1.5
+    cpu: 4 論理 CPU（OS 認識値）
+    memory: 約 3.7 GiB（OS 認識値）
+    storage: 58.2 GiB（MMC）
     interfaces: unknown
-    os: Ubuntu（バージョン要確認）
+    os: Ubuntu 26.04（arm64）
     status: active
     in_lab: true
-    notes: 2026-12-07 に、Git サーバーは置かないことにした。いま動いているものは、実機で確かめていない
+    notes: Git サーバーは置かない。実機で rsyslog の稼働を確認した
 
   - id: pi-log
     name: Raspberry Pi（予備）
     category: server
     role: 予備
     vendor: Raspberry Pi
-    model: unknown
-    cpu: unknown
-    memory: unknown
-    storage: unknown
+    model: Raspberry Pi 4 Model B Rev 1.5
+    cpu: 4 論理 CPU（OS 認識値）
+    memory: 約 3.7 GiB（OS 認識値）
+    storage: 58.2 GiB（MMC）
     interfaces: unknown
-    os: Ubuntu（バージョン要確認）
+    os: Ubuntu 26.04（arm64）
     status: active
     in_lab: true
-    notes: 2026-12-07 に、ログ集めと権威 DNS は置かないことにした。いま動いているものは、実機で確かめていない
+    notes: ログ集めと権威 DNS は置かない。実機で BIND と Docker の稼働を確認した
 
   - id: desktop
     name: デスクトップ PC
@@ -100,13 +100,14 @@ devices:
     role: 作業用（VLAN10）
     vendor: unknown
     model: unknown
-    cpu: unknown
-    memory: unknown
-    storage: unknown
+    cpu: Intel Core i9-9900K（8 コア、16 スレッド）
+    memory: 約 60.5 GiB（OS 認識値）
+    storage: Samsung 970 EVO Plus 2 TB（NVMe）
     interfaces: unknown
-    os: Linux（推定）
+    os: Ubuntu 26.04（x86_64）
     status: active
     in_lab: true
+    notes: GPU は NVIDIA GeForce RTX 3070 Ti
 
   - id: macbook
     name: MacBook

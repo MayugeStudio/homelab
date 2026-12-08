@@ -36,6 +36,15 @@ func TestCollectionIsReadOnly(t *testing.T) {
 		"ios_files":      {"show version", "show running-config", "show vlan brief", "show ip interface brief", "show ip route", "show interfaces status"},
 		"routeros_files": {"/export terse", "/system resource print", "/ip address print terse", "/ip route print terse", "/interface print terse"},
 	}
+	linuxDetails := map[string][]any{
+		"block-devices.json":     {"lsblk", "-J", "-b", "-o", "NAME,TYPE,SIZE,MODEL,TRAN"},
+		"pci.json":               {"lspci", "-mm"},
+		"board-model.json":       {"python3", "-c", "from pathlib import Path; print(Path(\"/proc/device-tree/model\").read_bytes().rstrip(b\"\\x00\").decode())"},
+		"docker-version.json":    {"docker", "compose", "version"},
+		"docker-containers.json": {"docker", "ps", "--all", "--format", "json"},
+		"sudo-access.json":       {"sudo", "-n", "true"},
+		"service-paths.json":     {"python3", "-c", "import json; from pathlib import Path; print(json.dumps({p: Path(p).exists() for p in (\"/opt/anki\", \"/opt/secowl\", \"/srv/blog/blog\", \"/etc/blog-editor.env\")}))"},
+	}
 	all, _ := plays(t)
 	for _, play := range all {
 		if play["gather_facts"] != false {
@@ -81,11 +90,28 @@ func TestCollectionIsReadOnly(t *testing.T) {
 						t.Errorf("%s: no_log が無効です", module)
 					}
 				case "ansible.builtin.command":
-					if actualTarget != "localhost" && task[module] != "ss -tuln" {
-						t.Error("機器上のコマンドが変わりました")
-					}
 					if !actualHidden {
 						t.Errorf("%s: no_log が無効です", module)
+					}
+					if actualTarget == "localhost" || task[module] == "ss -tuln" {
+						continue
+					}
+					args, validArgs := task[module].(Object)
+					items, validItems := task["loop"].([]any)
+					if actualTarget != "linux" || !validArgs || len(args) != 1 || args["argv"] != "{{ item.argv }}" ||
+						!validItems || task["changed_when"] != false || task["failed_when"] != false ||
+						task["when"] != "homelab_collect_details | default(false) | bool" {
+						t.Error("機器上のコマンドが変わりました")
+						continue
+					}
+					for _, entry := range items {
+						item, validItem := entry.(Object)
+						file, validFile := item["file"].(string)
+						argv, validArgv := item["argv"].([]any)
+						expected, known := linuxDetails[file]
+						if !validItem || len(item) != 2 || !validFile || !known || !validArgv || !slices.Equal(argv, expected) {
+							t.Errorf("%s: 読み取り専用コマンドの一覧にありません", file)
+						}
 					}
 				case "cisco.ios.ios_command", "community.routeros.command":
 					if !actualHidden || task[module].(Object)["commands"] != "{{ files.values() | list }}" {

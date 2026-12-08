@@ -1,15 +1,24 @@
 - hosts: secowl:anki
   become: true
+  tags: [secowl, anki]
   roles: [docker]
 
 - hosts: anki
   become: true
+  tags: [anki]
   roles: [anki]
 
 - hosts: secowl
   become: true
+  tags: [secowl]
   roles: [secowl]
 
 - hosts: blog_editor
   become: true
+  tags: [blog_editor]
   roles: [blog_editor]
+
+- hosts: tailscale
+  become: true
+  tags: [tailscale]
+  roles: [tailscale]

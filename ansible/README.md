@@ -33,6 +33,8 @@ ansible-playbook -i ../inventory/hosts.yml -i ../../homelab-private/inventory/ \
 
 Vault を使わない場合は `--ask-vault-pass` を省く。プレイブックは機器の状態を表示コマンドと facts で読み取る。IOS の旧式 SSH アルゴリズムは IOS グループに限って使う。
 
+Linux の 1 台だけを詳しく読む場合は、`--limit localhost,pi-cachedns -e homelab_collect_details=true` を付ける。追加の読み取りでは、ディスク、PCI 機器、ボードの型番、Docker と Compose の状態、対話なしで sudo が使えるかを確認する。
+
 収集した生データは `HOMELAB_RAW_STATE_DIR`、または `../homelab-private/raw-state/` の下に UTC の収集日と機器 ID ごとに保存する。同じ日の再収集では各機器の同名ファイルを更新するため、収集は一度に一つ実行する。生データや認証情報は非公開側で管理し、Git には載せない。読み取るのは設定するときで、正本と見比べるために使う。
 
 ## ラズパイにサービスを置く
@@ -60,7 +62,7 @@ read -rs BLOG_EDITOR_PASSWORD && export BLOG_EDITOR_PASSWORD   # blog-editor の
 ansible-playbook -i ../inventory/hosts.yml -i ../../homelab-private/inventory/ site.yml
 ```
 
-1 つだけ置くなら `--limit anki` のように絞る。そのときは、使わないほうのパスワードは要らない。
+サービスを 1 つだけ置くときは、`--limit pi-cachedns --tags anki` のように対象の機器とサービスを指定する。タグは `anki`、`secowl`、`blog_editor`、`tailscale` を使う。Anki と secowl のタグには Docker の準備も含まれる。Tailscale の初回登録は [Tailscale の手順](../services/tailscale/README.md) を参照する。反映する前に `--list-tasks` を付けて対象の作業を確認できる。
 
 2026-12-04 に、Colima の使い捨て VM（Ubuntu 24.04、arm64）をラズパイの代わりにして確かめた。
 

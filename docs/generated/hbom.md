@@ -2,7 +2,7 @@
 
 # ハードウェア部品表
 
-**11 台**（稼働中 9 台、導入予定 1 台、引退 1 台）。要確認 **59 件**（表に表示しない項目も含む）。
+**11 台**（稼働中 9 台、導入予定 1 台、引退 1 台）。要確認 **44 件**（表に表示しない項目も含む）。
 
 ## 稼働中
 
@@ -11,10 +11,10 @@
 | 家庭ルーター | インターネットへの出口（ラボの外） | router | 要確認 | 要確認 | 要確認 | 要確認 | 要確認 | 要確認 | ラボ外 | — |
 | MikroTik hEX | ラボの出口ルーター（NAT とファイアウォール） | router | MikroTik | hEX | 要確認 | 要確認 | 要確認 | RouterOS（バージョン要確認） | ラボ内 | — |
 | Cisco Catalyst 3560 | L3 スイッチ（VLAN 間ルーティング） | switch | Cisco | Catalyst 3560 | 要確認 | 要確認 | 要確認 | IOS（バージョン要確認） | ラボ内 | — |
-| Raspberry Pi（キャッシュ DNS） | キャッシュ DNS。Tailscale、secowl、blog-editor、Anki 同期も、ここに置く予定 | server | Raspberry Pi | 要確認 | 要確認 | 要確認 | 要確認 | Ubuntu（バージョン要確認） | ラボ内 | — |
-| Raspberry Pi（予備） | 予備 | server | Raspberry Pi | 要確認 | 要確認 | 要確認 | 要確認 | Ubuntu（バージョン要確認） | ラボ内 | 2026-12-07 に、Git サーバーは置かないことにした。いま動いているものは、実機で確かめていない |
-| Raspberry Pi（予備） | 予備 | server | Raspberry Pi | 要確認 | 要確認 | 要確認 | 要確認 | Ubuntu（バージョン要確認） | ラボ内 | 2026-12-07 に、ログ集めと権威 DNS は置かないことにした。いま動いているものは、実機で確かめていない |
-| デスクトップ PC | 作業用（VLAN10） | client | 要確認 | 要確認 | 要確認 | 要確認 | 要確認 | Linux（推定） | ラボ内 | — |
+| Raspberry Pi（キャッシュ DNS） | キャッシュ DNS。Tailscale、secowl、blog-editor、Anki 同期も、ここに置く予定 | server | Raspberry Pi | Raspberry Pi 4 Model B Rev 1.5 | 4 論理 CPU（OS 認識値） | 約 3.7 GiB（OS 認識値） | 58.2 GiB（MMC） | Ubuntu 26.04（arm64） | ラボ内 | — |
+| Raspberry Pi（予備） | 予備 | server | Raspberry Pi | Raspberry Pi 4 Model B Rev 1.5 | 4 論理 CPU（OS 認識値） | 約 3.7 GiB（OS 認識値） | 58.2 GiB（MMC） | Ubuntu 26.04（arm64） | ラボ内 | Git サーバーは置かない。実機で rsyslog の稼働を確認した |
+| Raspberry Pi（予備） | 予備 | server | Raspberry Pi | Raspberry Pi 4 Model B Rev 1.5 | 4 論理 CPU（OS 認識値） | 約 3.7 GiB（OS 認識値） | 58.2 GiB（MMC） | Ubuntu 26.04（arm64） | ラボ内 | ログ集めと権威 DNS は置かない。実機で BIND と Docker の稼働を確認した |
+| デスクトップ PC | 作業用（VLAN10） | client | 要確認 | 要確認 | Intel Core i9-9900K（8 コア、16 スレッド） | 約 60.5 GiB（OS 認識値） | Samsung 970 EVO Plus 2 TB（NVMe） | Ubuntu 26.04（x86_64） | ラボ内 | GPU は NVIDIA GeForce RTX 3070 Ti |
 | MacBook | 作業用（VLAN10） | client | Apple | 要確認 | 要確認 | 要確認 | 要確認 | macOS | ラボ内 | — |
 | 管理用ノート PC | 管理と作業（VLAN10。家庭 LAN の Wi-Fi にもつながる） | client | 要確認 | 要確認 | 要確認 | 要確認 | 要確認 | Windows 11 | ラボ内 | — |
 

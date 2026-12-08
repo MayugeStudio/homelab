@@ -175,6 +175,30 @@
       changed_when: false
       no_log: true
 
+    - name: ハードウェアとコンテナの情報を読む
+      ansible.builtin.command:
+        argv: "{{ item.argv }}"
+      loop:
+        - file: block-devices.json
+          argv: [lsblk, -J, -b, -o, 'NAME,TYPE,SIZE,MODEL,TRAN']
+        - file: pci.json
+          argv: [lspci, -mm]
+        - file: board-model.json
+          argv: [python3, -c, 'from pathlib import Path; print(Path("/proc/device-tree/model").read_bytes().rstrip(b"\x00").decode())']
+        - file: docker-version.json
+          argv: [docker, compose, version]
+        - file: docker-containers.json
+          argv: [docker, ps, --all, --format, json]
+        - file: sudo-access.json
+          argv: [sudo, -n, 'true']
+        - file: service-paths.json
+          argv: [python3, -c, 'import json; from pathlib import Path; print(json.dumps({p: Path(p).exists() for p in ("/opt/anki", "/opt/secowl", "/srv/blog/blog", "/etc/blog-editor.env")}))']
+      register: linux_details
+      when: homelab_collect_details | default(false) | bool
+      failed_when: false
+      changed_when: false
+      no_log: true
+
     - name: 制御側の非公開フォルダへ保存する
       vars:
         ansible_connection: local
@@ -202,3 +226,11 @@
               content: "{{ linux_services.ansible_facts | to_nice_json }}"
             - name: ss_tuln.txt
               content: "{{ linux_sockets.stdout }}"
+
+        - name: 追加で読んだ結果を保存する
+          ansible.builtin.copy:
+            dest: "{{ host_dir }}/{{ item.item.file }}"
+            content: "{{ {'rc': item.rc | default(1), 'stdout': item.stdout | default('')} | to_nice_json }}\n"
+            mode: "0600"
+          loop: "{{ linux_details.results | default([]) }}"
+          when: homelab_collect_details | default(false) | bool
