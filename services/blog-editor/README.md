@@ -37,4 +37,5 @@ sudo systemctl enable --now blog-editor
 
 - apt の `hugo` は古いことがある。ブログの `hugo.toml` が要求するバージョンと合わなければ、GitHub Releases の arm64 版を入れる。
 - blog-editor は保存するだけで、`git commit` / `push` はしない。公開するには Pi 上で push するか、別途仕組みを作る。
+- GitHub の既定ブランチに Hugo のソースがない場合は、制御側にあるサイトのディレクトリを `blog_site_src` に指定する。Ansible は `/srv/blog/site/` にファイルを配置する。エディタで保存した内容を保つため、配置先にあるファイルは上書きしない。
 - secowl も 8080 を使う。同じラズパイに置くので、blog-editor のポートをずらした。Ansible で置くときは、`inventory/hosts.yml` の値を使う。

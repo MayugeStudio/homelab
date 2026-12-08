@@ -20,6 +20,8 @@ iPhone / Android の Anki ──────────────────
 
 公式 Dockerfile は Rust からビルドするので Pi だと遅い。pip の `anki` パッケージに同じサーバーが入っているので、それを使う。
 
+Pi の Docker ビルドで PyPI の名前を引けなかったため、パッケージを取得するビルド中は Pi のネットワークを使う。[Docker Compose のビルドネットワーク](https://docs.docker.com/reference/compose-file/build/#network)
+
 Pi で:
 
 ```sh

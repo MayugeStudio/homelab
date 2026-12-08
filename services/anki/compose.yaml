@@ -1,6 +1,8 @@
 services:
   anki-sync:
-    build: .
+    build:
+      context: .
+      network: host
     restart: unless-stopped
     env_file: .env
     ports:

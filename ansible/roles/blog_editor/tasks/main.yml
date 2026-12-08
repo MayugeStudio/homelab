@@ -3,7 +3,19 @@
     that: lookup('env', 'BLOG_EDITOR_PASSWORD') | length > 0
     fail_msg: "BLOG_EDITOR_PASSWORD を環境変数で渡す"
 
-- name: Build binary on Mac
+- name: 配置元の Hugo 設定を確認する
+  delegate_to: localhost
+  become: false
+  when: blog_site_src is defined
+  block:
+    - ansible.builtin.stat:
+        path: "{{ blog_site_src }}/hugo.toml"
+      register: blog_source_config
+    - ansible.builtin.assert:
+        that: blog_source_config.stat.isreg | default(false)
+        fail_msg: blog_site_src に hugo.toml のあるディレクトリを指定する
+
+- name: 制御側でバイナリをビルドする
   command: go build -o {{ playbook_dir }}/.build/blog-editor .
   args:
     chdir: "{{ blog_editor_src | default(lookup('env', 'HOME') + '/Documents/programming/blog-editor') }}"
@@ -22,7 +34,7 @@
   user:
     name: blog
     home: /srv/blog
-    generate_ssh_key: true
+    generate_ssh_key: "{{ blog_site_src is not defined }}"
     ssh_key_type: ed25519
   register: blog_user
 
@@ -33,6 +45,7 @@
     echo "{{ blog_user.ssh_public_key }}" | gh repo deploy-key add - -R MayugeStudio/blog -t "blog-editor@{{ inventory_hostname }}" && echo added
   delegate_to: localhost
   become: false
+  when: blog_site_src is not defined
   register: deploy_key
   changed_when: "'added' in deploy_key.stdout"
 
@@ -43,6 +56,28 @@
     accept_newhostkey: true
     update: false
   become_user: blog
+  when: blog_site_src is not defined
+
+- name: ローカルにある Hugo サイトを初回配置する
+  ansible.builtin.copy:
+    src: "{{ blog_site_src }}/"
+    dest: /srv/blog/site/
+    owner: blog
+    group: blog
+    force: false
+    directory_mode: '0755'
+  when: blog_site_src is defined
+  notify: restart blog-editor
+
+- name: 実機に Hugo 設定があることを確認する
+  ansible.builtin.stat:
+    path: "{{ '/srv/blog/site' if blog_site_src is defined else '/srv/blog/blog' }}/hugo.toml"
+  register: blog_target_config
+
+- name: Hugo 設定を確認できなければ起動を止める
+  ansible.builtin.assert:
+    that: blog_target_config.stat.isreg | default(false)
+    fail_msg: Hugo のソースを持つディレクトリを blog_site_src に指定する
 
 - name: Install binary
   copy:

@@ -53,7 +53,7 @@ devices:
   - id: pi-cachedns
     name: Raspberry Pi（キャッシュ DNS）
     category: server
-    role: キャッシュ DNS。Tailscale、secowl、blog-editor、Anki 同期も、ここに置く予定
+    role: キャッシュ DNS、secowl、blog-editor、Anki 同期。Tailscale は参加承認待ち
     vendor: Raspberry Pi
     model: Raspberry Pi 4 Model B Rev 1.5
     cpu: 4 論理 CPU（OS 認識値）
@@ -77,7 +77,7 @@ devices:
     os: Ubuntu 26.04（arm64）
     status: active
     in_lab: true
-    notes: Git サーバーは置かない。実機で rsyslog の稼働を確認した
+    notes: 旧ログ受信用の rsyslog は停止し、自動起動を無効にした
 
   - id: pi-log
     name: Raspberry Pi（予備）

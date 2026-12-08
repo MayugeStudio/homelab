@@ -37,13 +37,15 @@ func TestCollectionIsReadOnly(t *testing.T) {
 		"routeros_files": {"/export terse", "/system resource print", "/ip address print terse", "/ip route print terse", "/interface print terse"},
 	}
 	linuxDetails := map[string][]any{
-		"block-devices.json":     {"lsblk", "-J", "-b", "-o", "NAME,TYPE,SIZE,MODEL,TRAN"},
-		"pci.json":               {"lspci", "-mm"},
-		"board-model.json":       {"python3", "-c", "from pathlib import Path; print(Path(\"/proc/device-tree/model\").read_bytes().rstrip(b\"\\x00\").decode())"},
-		"docker-version.json":    {"docker", "compose", "version"},
-		"docker-containers.json": {"docker", "ps", "--all", "--format", "json"},
-		"sudo-access.json":       {"sudo", "-n", "true"},
-		"service-paths.json":     {"python3", "-c", "import json; from pathlib import Path; print(json.dumps({p: Path(p).exists() for p in (\"/opt/anki\", \"/opt/secowl\", \"/srv/blog/blog\", \"/etc/blog-editor.env\")}))"},
+		"block-devices.json":       {"lsblk", "-J", "-b", "-o", "NAME,TYPE,SIZE,MODEL,TRAN"},
+		"pci.json":                 {"lspci", "-mm"},
+		"board-model.json":         {"python3", "-c", "from pathlib import Path; print(Path(\"/proc/device-tree/model\").read_bytes().rstrip(b\"\\x00\").decode())"},
+		"docker-version.json":      {"docker", "compose", "version"},
+		"docker-containers.json":   {"docker", "ps", "--all", "--format", "json"},
+		"blog-editor-journal.json": {"sudo", "-n", "journalctl", "-u", "blog-editor.service", "-n", "30", "--no-pager", "-o", "cat"},
+		"listening-processes.json": {"sudo", "-n", "ss", "-tulnp"},
+		"sudo-access.json":         {"sudo", "-n", "true"},
+		"service-paths.json":       {"python3", "-c", "import json; from pathlib import Path; print(json.dumps({p: Path(p).exists() for p in (\"/opt/anki\", \"/opt/secowl\", \"/srv/blog/blog\", \"/etc/blog-editor.env\")}))"},
 	}
 	all, _ := plays(t)
 	for _, play := range all {
