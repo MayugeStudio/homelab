@@ -54,7 +54,7 @@ devices:
   - id: pi-cachedns
     name: Raspberry Pi（キャッシュ DNS）
     category: server
-    role: キャッシュ DNS、secowl、blog-editor、Anki 同期。Tailscale は参加承認待ち
+    role: キャッシュ DNS、Caddy による secowl の HTTPS、blog-editor、Anki 同期。Tailscale は参加承認待ち
     vendor: Raspberry Pi
     model: Raspberry Pi 4 Model B Rev 1.5
     cpu: 4 論理 CPU（OS 認識値）
