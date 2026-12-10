@@ -27,6 +27,6 @@ args = ["-y", "@modelcontextprotocol/server-filesystem", "<clone した場所の
 
 ## 使い方
 
-会話の最後に「今の話を homelab に記録して」と言えば、`AGENTS.md` のルールに従って、非公開リポジトリの `notes/` に書かれる。非公開リポジトリも、このリポジトリと同じフォルダに並べて clone しておく。
+この設定例の filesystem MCP で読み書きできるのは、公開リポジトリのクローンの中です。
 
-filesystem MCP では git が使えないので、commit と push は手で行うか、homelab ディレクトリで作業しているエージェントに頼む。
+作業記録を残すときは、公開・非公開のリポジトリを同じ親フォルダに並べます。両方をローカルで開けるエージェントを `homelab` で使い、`AGENTS.md` に沿って非公開側の `notes/` に記録します。作業を再開するときは、非公開側の README から関連資料をたどります。

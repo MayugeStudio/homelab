@@ -47,7 +47,7 @@ Linux の 1 台だけを詳しく読む場合は、`--limit localhost,pi-cachedn
 | `caddy` | 稼働中の secowl にラボ内 HTTPS の入口を追加し、Unbound に名前を登録する。`caddy_secowl_hostname` を指定したときに使う |
 | `blog_editor` | 制御側で arm64 向けにビルドして送る。`blog` ユーザーの鍵を、MayugeStudio/blog に読み取り専用の deploy key として `gh` で登録し、clone して systemd で起動する |
 
-どのラズパイに何を置くかは、`inventory/hosts.yml` の `blog_editor`、`secowl`、`anki` のグループで決まる。いまは仮の割り当て。
+配置先は、[インベントリ](../inventory/hosts.yml) の `blog_editor`、`secowl`、`anki`、`tailscale` のグループで決まる。
 
 前提:
 

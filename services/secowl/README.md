@@ -4,19 +4,10 @@
 
 RSS でセキュリティ・ネットワークのニュースを集め、SQLite に保存し、Web ページで見せる。
 
-## 現状（2026-12-03）
+## 配置
 
-- 2026-12-04 に Mac の `network-news` を `~/Documents/programming/secowl` に改名して push した。
-- Go のモジュール名とバイナリ名は `network-news` のまま。
-- `Dockerfile` と `compose.yaml` があり、vendor 同梱なのでビルド時にネットワークは不要。
-- arm64 向けにビルドできることを確認済み。テストはまだない。
+配置先は [インベントリ](../../inventory/hosts.yml) の `secowl` グループです。[Ansible の配置手順](../../ansible/README.md#ラズパイにサービスを置く) に従い、制御側のクローンを転送して Docker Compose で起動します。Go のバイナリ名は `network-news` です。SQLite のデータは Docker の名前付きボリューム `news-data` にあります。
 
-## やること
+## 閲覧
 
-1. Pi で clone して `docker compose up -d --build`。
-
-| 項目 | 値 |
-| --- | --- |
-| 置き場所 | 10.0.20.10 のラズパイ（2026-12-07 に決定） |
-| ポート | 8080（同じ台の blog-editor は、8082 にずらした） |
-| データ | Docker の名前付きボリューム `news-data` |
+secowl は HTTP の 8080 番で動きます。ラボ内では Caddy に設定した名前で HTTPS の入口を開けます。利用端末の設定は [Caddy の手順](../caddy/README.md#利用端末での信頼) にあります。
