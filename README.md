@@ -8,7 +8,7 @@
 
 ![ネットワーク構成図](docs/diagrams/exports/topology.svg)
 
-- 家庭 LAN の内側に、MikroTik hEX（出口ルーター）と Cisco Catalyst 3560（L3 スイッチ）の 2 段でラボを作っています
+- 家庭 LAN の内側に、MikroTik hEX（出口ルーター）と Cisco Catalyst 3560-CX（L3 スイッチ）の 2 段でラボを作っています
 - VLAN10 は作業用のクライアント、VLAN20 は Raspberry Pi のサーバーです
 - 機器の一覧は [HBOM（ハードウェアの部品表）](docs/generated/hbom.md)、アドレスは [IP アドレス計画](docs/generated/ip-plan.md) にあります。どちらも正本から自動で作っています
 

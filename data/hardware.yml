@@ -37,11 +37,11 @@ devices:
     in_lab: true
 
   - id: c3560
-    name: Cisco Catalyst 3560
+    name: Cisco Catalyst 3560-CX
     category: switch
     role: L3 スイッチ（VLAN 間ルーティング）
     vendor: Cisco
-    model: Catalyst 3560    # WS-C3560-… の型番は実機で要確認
+    model: Catalyst 3560-CX # WS-C3560CX-… の詳細型番は実機で要確認
     cpu: unknown
     memory: unknown
     storage: unknown
@@ -49,6 +49,7 @@ devices:
     os: IOS（バージョン要確認）
     status: active
     in_lab: true
+    notes: ファンレス
 
   - id: pi-cachedns
     name: Raspberry Pi（キャッシュ DNS）

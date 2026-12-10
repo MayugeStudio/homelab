@@ -24,14 +24,14 @@
 | 機器 | IP アドレス | メモ |
 | --- | --- | --- |
 | MikroTik hEX | 10.0.255.1 | — |
-| Cisco Catalyst 3560 | 10.0.255.2 | — |
+| Cisco Catalyst 3560-CX | 10.0.255.2 | — |
 
 ## クライアント（10.0.10.0/24）
 
 | 機器 | IP アドレス | メモ |
 | --- | --- | --- |
 | 管理用ノート PC | dhcp | 有線。2026-12-07 につないだ |
-| Cisco Catalyst 3560 | 10.0.10.1 | — |
+| Cisco Catalyst 3560-CX | 10.0.10.1 | — |
 | デスクトップ PC | dhcp | — |
 | MacBook | dhcp | — |
 
@@ -39,7 +39,7 @@
 
 | 機器 | IP アドレス | メモ |
 | --- | --- | --- |
-| Cisco Catalyst 3560 | 10.0.20.1 | — |
+| Cisco Catalyst 3560-CX | 10.0.20.1 | — |
 | Raspberry Pi（キャッシュ DNS） | 10.0.20.10 | — |
 | Raspberry Pi（予備） | 10.0.20.11 | — |
 | Raspberry Pi（予備） | 10.0.20.12 | — |
