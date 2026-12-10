@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+{
+	admin 127.0.0.1:2019
+	skip_install_trust
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{{ caddy_secowl_hostname }} {
+	bind {{ ansible_host }}
+	tls internal
+	reverse_proxy {{ caddy_secowl_upstream }}
+}

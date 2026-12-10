@@ -1,0 +1,13 @@
+---
+caddy_secowl_upstream: 127.0.0.1:8080
+caddy_secowl_ca_file: /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
+caddy_secowl_dns_fragment: /etc/unbound/unbound.conf.d/homelab-secowl.conf
+caddy_secowl_dns_record: "{{ caddy_secowl_hostname }}. 60 IN A {{ ansible_host }}"
+caddy_secowl_dns_query:
+  - dig
+  - "@{{ ansible_host }}"
+  - "{{ caddy_secowl_hostname }}."
+  - A
+  - +short
+  - +time=1
+  - +tries=1

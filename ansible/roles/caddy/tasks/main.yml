@@ -1,0 +1,216 @@
+---
+- name: secowl の DNS 名と IPv4 を検査する
+  ansible.builtin.assert:
+    that:
+      - caddy_secowl_hostname is match('^secowl\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$')
+      - ansible_host is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$')
+
+- name: secowl の既存の HTTP 応答を確かめる
+  ansible.builtin.uri:
+    url: "http://{{ caddy_secowl_upstream }}/"
+    headers:
+      Host: "{{ caddy_secowl_hostname }}"
+    use_proxy: false
+    return_content: false
+    timeout: 5
+
+- name: Caddyfile の有無を確認する
+  ansible.builtin.stat:
+    path: /etc/caddy/Caddyfile
+    get_checksum: false
+  register: caddy_before_install
+
+- name: Caddy をパッケージから入れる
+  ansible.builtin.apt:
+    name: [caddy, curl, bind9-dnsutils]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    policy_rc_d: 101
+
+- name: Caddy の HTTPS を有効にする
+  when: not ansible_check_mode
+  block:
+    - name: secowl だけを受ける Caddyfile を置く
+      ansible.builtin.template:
+        src: Caddyfile.j2
+        dest: /etc/caddy/Caddyfile
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+        validate: /usr/bin/caddy adapt --config %s --adapter caddyfile
+      register: caddy_file
+
+    - name: サービスと同じユーザーで Caddyfile を検証する
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - caddy
+          - --
+          - /usr/bin/env
+          - XDG_DATA_HOME=/var/lib/caddy/.local/share
+          - XDG_CONFIG_HOME=/var/lib/caddy/.config
+          - /usr/bin/caddy
+          - validate
+          - --config
+          - /etc/caddy/Caddyfile
+          - --adapter
+          - caddyfile
+      changed_when: false
+
+    - name: Caddy を起動する
+      ansible.builtin.systemd_service:
+        name: caddy.service
+        state: started
+      register: caddy_started
+
+    - name: 稼働中の Caddy が変更後の設定を読む
+      ansible.builtin.systemd_service:
+        name: caddy.service
+        state: reloaded
+      when: caddy_file.changed and not caddy_started.changed
+
+    - name: 内部 CA を指定して secowl の HTTPS を確かめる
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -q
+          - --noproxy
+          - '*'
+          - --max-time
+          - '5'
+          - --silent
+          - --show-error
+          - --output
+          - /dev/null
+          - --write-out
+          - '%{http_code}'
+          - --cacert
+          - "{{ caddy_secowl_ca_file }}"
+          - --resolve
+          - "{{ caddy_secowl_hostname }}:443:{{ ansible_host }}"
+          - "https://{{ caddy_secowl_hostname }}/"
+      register: caddy_https
+      until: caddy_https.rc == 0 and caddy_https.stdout == '200'
+      retries: 5
+      delay: 2
+      changed_when: false
+
+    - name: Caddy を自動起動する
+      ansible.builtin.systemd_service:
+        name: caddy.service
+        enabled: true
+
+  rescue:
+    - name: 変更前の Caddyfile を戻す
+      ansible.builtin.copy:
+        src: "{{ caddy_file.backup_file }}"
+        dest: /etc/caddy/Caddyfile
+        remote_src: true
+        mode: "0644"
+      when: caddy_file.backup_file is defined
+
+    - name: 今回起動した Caddy を停止する
+      ansible.builtin.systemd_service:
+        name: caddy.service
+        enabled: false
+        state: stopped
+      when: not caddy_before_install.stat.exists or (caddy_started.changed | default(false))
+
+    - name: 既存の Caddy に元の設定を読み込ませる
+      ansible.builtin.systemd_service:
+        name: caddy.service
+        state: reloaded
+      when:
+        - caddy_file.backup_file is defined
+        - caddy_before_install.stat.exists
+        - not (caddy_started.changed | default(false))
+
+    - name: HTTPS の確認に失敗したことを報告する
+      ansible.builtin.fail:
+        msg: Caddy で secowl の HTTPS を確認できませんでした。Unbound の設定は未適用です。
+
+- name: Unbound に secowl の名前を追加する
+  when: not ansible_check_mode
+  block:
+    - name: secowl の A レコードだけを含むファイルを置く
+      ansible.builtin.template:
+        src: secowl-unbound.conf.j2
+        dest: "{{ caddy_secowl_dns_fragment }}"
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      register: caddy_secowl_dns_file
+
+    - name: Unbound の設定全体を検査する
+      ansible.builtin.command:
+        argv: [unbound-checkconf, /etc/unbound/unbound.conf]
+      changed_when: false
+      no_log: true
+
+    - name: Unbound が現在返す A レコードを確認する
+      ansible.builtin.command:
+        argv: "{{ caddy_secowl_dns_query }}"
+      register: caddy_secowl_dns_before_reload
+      changed_when: false
+      failed_when: false
+
+    - name: 変更した DNS 設定を読み込む
+      ansible.builtin.systemd_service:
+        name: unbound.service
+        state: reloaded
+      register: caddy_secowl_dns_reload
+      when: >-
+        caddy_secowl_dns_file.changed or caddy_secowl_dns_before_reload.rc != 0 or
+        caddy_secowl_dns_before_reload.stdout_lines != [ansible_host]
+
+    - name: Unbound が secowl の名前にラズパイの IPv4 を返すことを確かめる
+      ansible.builtin.command:
+        argv: "{{ caddy_secowl_dns_query }}"
+      register: caddy_secowl_dns_result
+      until: caddy_secowl_dns_result.rc == 0 and caddy_secowl_dns_result.stdout_lines == [ansible_host]
+      retries: 4
+      delay: 1
+      changed_when: false
+
+  rescue:
+    - name: 既存の secowl レコードを戻す
+      ansible.builtin.copy:
+        src: "{{ caddy_secowl_dns_file.backup_file }}"
+        dest: "{{ caddy_secowl_dns_fragment }}"
+        remote_src: true
+        mode: "0644"
+      when: caddy_secowl_dns_file.backup_file is defined
+
+    - name: 今回新しく置いた secowl レコードを取り除く
+      ansible.builtin.file:
+        path: "{{ caddy_secowl_dns_fragment }}"
+        state: absent
+      when:
+        - caddy_secowl_dns_file.changed | default(false)
+        - caddy_secowl_dns_file.backup_file is not defined
+
+    - name: 復元した Unbound の設定を読み込む
+      ansible.builtin.systemd_service:
+        name: unbound.service
+        state: reloaded
+      when:
+        - caddy_secowl_dns_file.changed | default(false)
+        - caddy_secowl_dns_reload is defined
+        - not (caddy_secowl_dns_reload.skipped | default(false))
+
+    - name: DNS の確認に失敗したことを報告する
+      ansible.builtin.fail:
+        msg: Unbound の設定または再読み込みに失敗しました。secowl 用の設定ファイルを元の状態に戻しました。
+
+- name: 利用端末で確認するため公開ルート証明書を取得する
+  ansible.builtin.fetch:
+    src: "{{ caddy_secowl_ca_file }}"
+    dest: "{{ caddy_secowl_ca_export }}"
+    flat: true
+  when:
+    - caddy_secowl_ca_export is defined
+    - not ansible_check_mode

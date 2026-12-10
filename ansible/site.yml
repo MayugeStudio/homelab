@@ -13,6 +13,13 @@
   tags: [secowl]
   roles: [secowl]
 
+- hosts: secowl
+  become: true
+  tags: [caddy]
+  roles:
+    - role: caddy
+      when: caddy_secowl_hostname is defined
+
 - hosts: blog_editor
   become: true
   tags: [blog_editor]

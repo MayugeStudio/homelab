@@ -44,6 +44,7 @@ Linux の 1 台だけを詳しく読む場合は、`--limit localhost,pi-cachedn
 | `docker` | docker と compose がなければ入れる（secowl と anki のラズパイ） |
 | `anki` | `services/anki/` を `/opt/anki` に送って起動する |
 | `secowl` | 制御側の `~/Documents/programming/secowl` を rsync で送って起動する。private のリポジトリなので、ラズパイでは clone しない |
+| `caddy` | 稼働中の secowl にラボ内 HTTPS の入口を追加し、Unbound に名前を登録する。`caddy_secowl_hostname` を指定したときに使う |
 | `blog_editor` | 制御側で arm64 向けにビルドして送る。`blog` ユーザーの鍵を、MayugeStudio/blog に読み取り専用の deploy key として `gh` で登録し、clone して systemd で起動する |
 
 どのラズパイに何を置くかは、`inventory/hosts.yml` の `blog_editor`、`secowl`、`anki` のグループで決まる。いまは仮の割り当て。
@@ -63,6 +64,8 @@ ansible-playbook -i ../inventory/hosts.yml -i ../../homelab-private/inventory/ s
 ```
 
 サービスを 1 つだけ置くときは、`--limit pi-cachedns --tags anki` のように対象の機器とサービスを指定する。タグは `anki`、`secowl`、`blog_editor`、`tailscale` を使う。Anki と secowl のタグには Docker の準備も含まれる。Tailscale の初回登録は [Tailscale の手順](../services/tailscale/README.md) を参照する。反映する前に `--list-tasks` を付けて対象の作業を確認できる。
+
+稼働中の secowl に HTTPS だけを足す場合は `--tags caddy` を使う。[Caddy の手順](../services/caddy/README.md)
 
 2026-12-04 に、Colima の使い捨て VM（Ubuntu 24.04、arm64）をラズパイの代わりにして確かめた。
 

@@ -175,6 +175,18 @@
       changed_when: false
       no_log: true
 
+    - name: Caddy の初回導入に必要な状態を確認する
+      ansible.builtin.assert:
+        that:
+          - "'caddy.service' not in linux_services.ansible_facts.services"
+          - linux_services.ansible_facts.services.get('unbound.service', {}).get('state') == 'running'
+          - >-
+            linux_sockets.stdout_lines
+            | select('match', '^tcp\s+\S+\s+\d+\s+\d+\s+\S+:443\s+')
+            | list | length == 0
+        success_msg: Unbound が動いており、Caddy は未導入で TCP 443 番が空いています。
+      when: homelab_collect_caddy_preflight | default(false) | bool
+
     - name: ハードウェアとコンテナの情報を読む
       ansible.builtin.command:
         argv: "{{ item.argv }}"
