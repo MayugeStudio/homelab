@@ -3,7 +3,7 @@
 どのディレクトリで作業していても、エージェントがこのリポジトリを読み書きできるようにする。
 専用サーバーは作らず、公式の filesystem MCP サーバーにこのリポジトリの clone を渡すだけ。
 
-前提: このリポジトリを `~/Documents/programming/homelab` に clone しておく。
+以下では `~/Documents/programming/homelab` をクローン先の例にします。設定には実際のクローン先を使います。
 
 ```sh
 gh repo clone MayugeStudio/homelab ~/Documents/programming/homelab
