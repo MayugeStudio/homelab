@@ -1,0 +1,27 @@
+---
+- name: 制御側の Tailscale アドレスだけで会話履歴を受ける
+  delegate_to: localhost
+  become: false
+  vars:
+    systemd_user_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/.config/systemd/user"
+  block:
+    - name: systemd のユーザー設定フォルダを用意する
+      ansible.builtin.file:
+        path: "{{ systemd_user_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: 専用の HTTPS ポートへ転送する設定を置く
+      ansible.builtin.template:
+        src: "mobile-proxy.{{ item }}.j2"
+        dest: "{{ systemd_user_dir }}/homelab-conversation-history.{{ item }}"
+        mode: "0644"
+      loop: [socket, service]
+
+    - name: スマホ用の入口を起動する
+      ansible.builtin.systemd_service:
+        name: homelab-conversation-history.socket
+        scope: user
+        daemon_reload: true
+        enabled: true
+        state: restarted

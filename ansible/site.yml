@@ -29,3 +29,8 @@
   become: true
   tags: [tailscale]
   roles: [tailscale]
+
+- hosts: conversation_history
+  become: true
+  tags: [conversation_history]
+  roles: [conversation_history]

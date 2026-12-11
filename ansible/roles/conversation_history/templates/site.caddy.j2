@@ -1,0 +1,17 @@
+https://{{ conversation_history_hostname }}{% if conversation_history_mobile_hostname is defined %}, https://{{ conversation_history_mobile_hostname }}:8443{% endif %} {
+	bind {{ ansible_host }}
+	tls internal
+	basicauth {
+		reader {{ conversation_history_password_hash }}
+	}
+	header {
+		Cache-Control "no-store"
+		Content-Security-Policy "default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+	}
+	@write not method GET HEAD
+	respond @write 405
+	root * {{ conversation_history_home }}/data/current
+	file_server
+}

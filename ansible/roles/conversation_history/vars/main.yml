@@ -1,0 +1,5 @@
+---
+conversation_history_home: /srv/conversation-history
+conversation_history_code: /opt/conversation-history
+conversation_history_caddy_site: /etc/caddy/conf.d/conversation-history.caddy
+conversation_history_dns_file: /etc/unbound/unbound.conf.d/homelab-conversation-history.conf

@@ -1,0 +1,220 @@
+---
+- name: 会話履歴の配信設定を検査する
+  ansible.builtin.assert:
+    that:
+      - conversation_history_hostname is match('^conversation-history\.(?:[a-z0-9-]+\.)+[a-z0-9-]+$')
+      - ansible_host is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$')
+      - conversation_history_password_hash is match('^\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}$')
+      - >-
+        conversation_history_upload_key is match('^ssh-ed25519 [A-Za-z0-9+/=]+(?: [A-Za-z0-9._-]+)?$')
+      - conversation_history_project_id is match('^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$')
+      - conversation_history_src is defined
+  no_log: true
+
+- name: スマホ用の Tailscale の名前と接続先を検査する
+  ansible.builtin.assert:
+    that:
+      - conversation_history_mobile_hostname is match('^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$')
+      - conversation_history_mobile_ip is match('^100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}$')
+  when: conversation_history_mobile_hostname is defined
+
+- name: 会話ページの受け取り先を用意する
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ conversation_history_home }}"
+    - "{{ conversation_history_home }}/.ssh"
+    - "{{ conversation_history_code }}"
+    - /etc/caddy/conf.d
+
+- name: 同期専用のアカウントを作る
+  ansible.builtin.user:
+    name: conversation-history
+    home: "{{ conversation_history_home }}"
+    shell: /bin/sh
+    create_home: false
+    password_lock: true
+    system: true
+
+- name: 受け取ったページを同期ユーザーと Caddy に限って開けるようにする
+  ansible.builtin.file:
+    path: "{{ conversation_history_home }}/data"
+    state: directory
+    owner: conversation-history
+    group: caddy
+    mode: "2750"
+
+- name: 会話ページの受け取り処理を置く
+  ansible.builtin.copy:
+    src: "{{ conversation_history_src }}/receive.py"
+    dest: "{{ conversation_history_code }}/receive.py"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: SSH の同期鍵を受け取り処理だけに制限する
+  ansible.builtin.copy:
+    dest: "{{ conversation_history_home }}/.ssh/authorized_keys"
+    content: >-
+      restrict,command="/usr/bin/python3 -I -B {{ conversation_history_code }}/receive.py
+      {{ conversation_history_home }}/data {{ conversation_history_project_id }}" {{ conversation_history_upload_key }}{{ '\n' }}
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: 認証付きの配信とラボ内 DNS を設定する
+  when: not ansible_check_mode
+  block:
+    - name: 会話履歴専用の Caddy 設定を置く
+      ansible.builtin.template:
+        src: site.caddy.j2
+        dest: "{{ conversation_history_caddy_site }}"
+        owner: root
+        group: caddy
+        mode: "0640"
+        backup: true
+      register: history_caddy_site
+      no_log: true
+
+    - name: 稼働中の Caddyfile に追加設定の読み込みを入れる
+      ansible.builtin.lineinfile:
+        path: /etc/caddy/Caddyfile
+        line: import /etc/caddy/conf.d/*.caddy
+        insertafter: EOF
+        backup: true
+      register: history_caddy_import
+
+    - name: Caddy の設定を実行ユーザーで検証する
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - caddy
+          - --
+          - /usr/bin/env
+          - XDG_DATA_HOME=/var/lib/caddy/.local/share
+          - XDG_CONFIG_HOME=/var/lib/caddy/.config
+          - /usr/bin/caddy
+          - validate
+          - --config
+          - /etc/caddy/Caddyfile
+          - --adapter
+          - caddyfile
+      changed_when: false
+      no_log: true
+
+    - name: Caddy に会話履歴の経路を読み込ませる
+      ansible.builtin.systemd_service:
+        name: caddy.service
+        state: reloaded
+
+    - name: ルート証明書を検証して認証前の一覧が拒否されることを確かめる
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -q
+          - --noproxy
+          - '*'
+          - --max-time
+          - '5'
+          - --silent
+          - --show-error
+          - --output
+          - /dev/null
+          - --write-out
+          - '%{http_code}'
+          - --cacert
+          - /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
+          - --resolve
+          - "{{ item.hostname }}:{{ item.port }}:{{ ansible_host }}"
+          - "https://{{ item.hostname }}:{{ item.port }}/"
+      loop: >-
+        {{ [{'hostname': conversation_history_hostname, 'port': 443}]
+           + ([{'hostname': conversation_history_mobile_hostname, 'port': 8443}]
+              if conversation_history_mobile_hostname is defined else []) }}
+      register: history_unauthorized
+      until: history_unauthorized.rc == 0 and history_unauthorized.stdout == '401'
+      retries: 4
+      delay: 1
+      changed_when: false
+
+    - name: 会話履歴だけの名前解決を Unbound に追加する
+      ansible.builtin.template:
+        src: dns.conf.j2
+        dest: "{{ conversation_history_dns_file }}"
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      register: history_dns
+
+    - name: Unbound の設定を検証する
+      ansible.builtin.command:
+        argv: [unbound-checkconf, /etc/unbound/unbound.conf]
+      changed_when: false
+      no_log: true
+
+    - name: Unbound に会話履歴の名前を読み込ませる
+      ansible.builtin.systemd_service:
+        name: unbound.service
+        state: reloaded
+
+    - name: 会話履歴の名前がラボ内の IPv4 を返すことを確かめる
+      ansible.builtin.command:
+        argv: [dig, "@{{ ansible_host }}", "{{ conversation_history_hostname }}", A, +short, +time=1, +tries=1]
+      register: history_dns_answer
+      until: history_dns_answer.rc == 0 and history_dns_answer.stdout_lines == [ansible_host]
+      retries: 4
+      delay: 1
+      changed_when: false
+
+  rescue:
+    - name: 更新した設定を元に戻す
+      ansible.builtin.copy:
+        src: "{{ item.result.backup_file }}"
+        dest: "{{ item.dest }}"
+        remote_src: true
+        owner: root
+        group: "{{ item.group }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { result: "{{ history_caddy_site | default({}) }}", dest: "{{ conversation_history_caddy_site }}", group: caddy, mode: "0640" }
+        - { result: "{{ history_caddy_import | default({}) }}", dest: /etc/caddy/Caddyfile, group: root, mode: "0644" }
+        - { result: "{{ history_dns | default({}) }}", dest: "{{ conversation_history_dns_file }}", group: root, mode: "0644" }
+      when: item.result.backup_file is defined
+      no_log: true
+
+    - name: 今回作った設定だけを取り除く
+      ansible.builtin.file:
+        path: "{{ item.dest }}"
+        state: absent
+      loop:
+        - { result: "{{ history_caddy_site | default({}) }}", dest: "{{ conversation_history_caddy_site }}" }
+        - { result: "{{ history_dns | default({}) }}", dest: "{{ conversation_history_dns_file }}" }
+      when: item.result.changed | default(false) and item.result.backup_file is not defined
+      no_log: true
+
+    - name: 既存の Caddy と Unbound の設定を読み直す
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: reloaded
+      loop: [caddy.service, unbound.service]
+
+    - name: 反映の失敗を報告する
+      ansible.builtin.fail:
+        msg: 会話履歴の HTTPS または DNS の反映に失敗しました。設定を元に戻しました。
+
+- name: 利用端末で信頼する公開ルート証明書を取得する
+  ansible.builtin.fetch:
+    src: /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
+    dest: "{{ conversation_history_ca_export }}"
+    flat: true
+  when: conversation_history_ca_export is defined and not ansible_check_mode
+
+- name: Tailscale から届くスマホ用の入口を制御側に置く
+  ansible.builtin.include_tasks: mobile.yml
+  when: conversation_history_mobile_hostname is defined and not ansible_check_mode

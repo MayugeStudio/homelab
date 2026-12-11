@@ -215,6 +215,14 @@
       changed_when: false
       no_log: true
 
+    - name: 会話履歴の配信に使う既存サービスを確認する
+      ansible.builtin.assert:
+        that:
+          - linux_services.ansible_facts.services.get('caddy.service', {}).get('state') == 'running'
+          - linux_services.ansible_facts.services.get('unbound.service', {}).get('state') == 'running'
+        success_msg: Caddy と Unbound が稼働しています。
+      when: homelab_collect_conversation_history_preflight | default(false) | bool
+
     - name: 制御側の非公開フォルダへ保存する
       vars:
         ansible_connection: local
