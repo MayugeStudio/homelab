@@ -1,0 +1,6 @@
+---
+- name: 練習問題のまとめを配置する
+  hosts: secowl
+  become: true
+  roles:
+    - role: problem_recommendations

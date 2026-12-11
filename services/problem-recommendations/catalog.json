@@ -1,0 +1,46 @@
+{
+  "topics": {
+    "graphs": "グラフ探索",
+    "shortest-path": "最短経路",
+    "binary-search": "二分探索",
+    "prefix-sum": "累積和",
+    "dynamic-programming": "動的計画法",
+    "networking": "ネットワークの基礎",
+    "packet-analysis": "パケット分析",
+    "logs": "ログ分析",
+    "incident-response": "インシデント調査",
+    "forensics": "デジタルフォレンジック",
+    "ctf-basics": "CTF の基礎",
+    "linux": "Linux",
+    "automation": "自動化",
+    "web": "Web サービス",
+    "tls": "HTTPS と証明書",
+    "dns": "DNS"
+  },
+  "problems": [
+    {"provider": "AtCoder", "id": "abc277_c", "topics": ["graphs"], "level": "intro"},
+    {"provider": "AtCoder", "id": "abc340_d", "topics": ["shortest-path"], "level": "practice"},
+    {"provider": "AtCoder", "id": "abc362_d", "topics": ["shortest-path"], "level": "practice"},
+    {"provider": "AtCoder", "id": "abc212_c", "topics": ["binary-search"], "level": "intro"},
+    {"provider": "AtCoder", "id": "abc146_c", "topics": ["binary-search"], "level": "practice"},
+    {"provider": "AtCoder", "id": "abc122_c", "topics": ["prefix-sum"], "level": "intro"},
+    {"provider": "AtCoder", "id": "abc328_c", "topics": ["prefix-sum"], "level": "practice"},
+    {"provider": "AtCoder", "id": "dp_a", "topics": ["dynamic-programming"], "level": "intro"},
+    {"provider": "AtCoder", "id": "dp_c", "topics": ["dynamic-programming"], "level": "practice"},
+    {
+      "provider": "AlpacaHack", "id": "alpacahack-2100", "topics": ["ctf-basics"], "level": "intro",
+      "title": "AlpacaHack 2100", "url": "https://alpacahack.com/daily/challenges/alpacahack-2100",
+      "difficulty": "Welcome", "access": "free", "verified_on": "2026-12-11"
+    },
+    {
+      "provider": "TryHackMe", "id": "introtologanalysis", "topics": ["logs"], "level": "intro",
+      "title": "Intro to Log Analysis", "url": "https://tryhackme.com/room/introtologanalysis",
+      "difficulty": "入門", "access": "free", "verified_on": "2026-12-11"
+    },
+    {
+      "provider": "TryHackMe", "id": "linuxprocessanalysis", "topics": ["linux", "forensics"], "level": "practice",
+      "title": "Linux Process Analysis", "url": "https://tryhackme.com/room/linuxprocessanalysis",
+      "difficulty": "Easy", "access": "free", "verified_on": "2026-12-11"
+    }
+  ]
+}

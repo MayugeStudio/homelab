@@ -31,7 +31,7 @@
 - name: Caddy の HTTPS を有効にする
   when: not ansible_check_mode
   block:
-    - name: secowl だけを受ける Caddyfile を置く
+    - name: secowl と追加サイトの設定を読む Caddyfile を置く
       ansible.builtin.template:
         src: Caddyfile.j2
         dest: /etc/caddy/Caddyfile

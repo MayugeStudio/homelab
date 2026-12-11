@@ -1,0 +1,5 @@
+---
+problem_recommendations_home: /srv/problem-recommendations
+problem_recommendations_code: /opt/problem-recommendations
+problem_recommendations_caddy_site: /etc/caddy/conf.d/problem-recommendations.caddy
+problem_recommendations_dns_file: /etc/unbound/unbound.conf.d/homelab-problem-recommendations.conf
