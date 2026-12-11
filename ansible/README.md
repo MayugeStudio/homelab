@@ -46,7 +46,6 @@ Linux の 1 台だけを詳しく読む場合は、`--limit localhost,pi-cachedn
 | `secowl` | 制御側の `~/Documents/programming/secowl` を rsync で送って起動する。private のリポジトリなので、ラズパイでは clone しない |
 | `caddy` | 稼働中の secowl にラボ内 HTTPS の入口を追加し、Unbound に名前を登録する。`caddy_secowl_hostname` を指定したときに使う |
 | `blog_editor` | 制御側で arm64 向けにビルドして送る。`blog` ユーザーの鍵を、MayugeStudio/blog に読み取り専用の deploy key として `gh` で登録し、clone して systemd で起動する |
-| `conversation_history` | 会話ページを受け取る SSH の鍵と、認証付きのラボ内 HTTPS を設定する。[配置手順](../services/conversation-history/README.md) |
 
 配置先は、[インベントリ](../inventory/hosts.yml) の `blog_editor`、`secowl`、`anki`、`tailscale` のグループで決まる。
 

@@ -31,7 +31,6 @@
 | blog-editor | Hugo のブログを編集する Web のエディタ | [services/blog-editor](services/blog-editor/README.md) |
 | secowl | セキュリティとネットワークのニュースを RSS で集め、Web で見せる | [services/secowl](services/secowl/README.md) |
 | anki（同期サーバー） | AnkiWeb の代わりに、Anki の同期を受ける | [services/anki](services/anki/README.md) |
-| 会話履歴の閲覧 | T3 Code のホームラボの会話をスマホで読む | [services/conversation-history](services/conversation-history/README.md) |
 
 ## フォルダ構成
 

@@ -1,9 +1,0 @@
-[Unit]
-Description=Forward conversation history HTTPS to the Raspberry Pi
-Requires=homelab-conversation-history.socket
-After=homelab-conversation-history.socket
-
-[Service]
-Type=notify
-ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=30s {{ hostvars[inventory_hostname].ansible_host }}:8443
-NoNewPrivileges=yes

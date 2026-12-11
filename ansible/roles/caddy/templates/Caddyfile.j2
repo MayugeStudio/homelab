@@ -13,5 +13,3 @@ https://{{ caddy_secowl_hostname }} {
 	tls internal
 	reverse_proxy {{ caddy_secowl_upstream }}
 }
-
-import /etc/caddy/conf.d/*.caddy

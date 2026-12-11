@@ -1,9 +1,0 @@
-[Unit]
-Description=Home lab conversation history over Tailscale
-
-[Socket]
-ListenStream={{ conversation_history_mobile_ip }}:8443
-FreeBind=yes
-
-[Install]
-WantedBy=sockets.target
