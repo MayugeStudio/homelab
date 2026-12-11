@@ -28,6 +28,12 @@
     cache_valid_time: 3600
     policy_rc_d: 101
 
+- name: Let's Encrypt の証明書を Caddy で使う準備をする
+  ansible.builtin.include_tasks: certbot.yml
+  when:
+    - caddy_secowl_letsencrypt | default(false) | bool
+    - not ansible_check_mode
+
 - name: Caddy の HTTPS を有効にする
   when: not ansible_check_mode
   block:
@@ -66,37 +72,36 @@
         state: started
       register: caddy_started
 
+    - name: 設定ファイルに変更がない場合に稼働中の HTTPS を確かめる
+      ansible.builtin.command:
+        argv: "{{ caddy_secowl_https_probe }}"
+      register: caddy_previous_https
+      changed_when: false
+      failed_when: false
+      when: not caddy_file.changed and not caddy_started.changed
+
     - name: 稼働中の Caddy が変更後の設定を読む
       ansible.builtin.systemd_service:
         name: caddy.service
         state: reloaded
-      when: caddy_file.changed and not caddy_started.changed
+      when:
+        - not caddy_started.changed
+        - caddy_file.changed or caddy_previous_https.rc != 0 or caddy_previous_https.stdout != '200'
 
-    - name: 内部 CA を指定して secowl の HTTPS を確かめる
+    - name: 使用する CA で secowl の HTTPS を確かめる
       ansible.builtin.command:
-        argv:
-          - curl
-          - -q
-          - --noproxy
-          - '*'
-          - --max-time
-          - '5'
-          - --silent
-          - --show-error
-          - --output
-          - /dev/null
-          - --write-out
-          - '%{http_code}'
-          - --cacert
-          - "{{ caddy_secowl_ca_file }}"
-          - --resolve
-          - "{{ caddy_secowl_hostname }}:443:{{ ansible_host }}"
-          - "https://{{ caddy_secowl_hostname }}/"
+        argv: "{{ caddy_secowl_https_probe }}"
       register: caddy_https
       until: caddy_https.rc == 0 and caddy_https.stdout == '200'
       retries: 5
       delay: 2
       changed_when: false
+
+    - name: 内部 CA への切り替え後に Certbot の再読込フックを外す
+      ansible.builtin.file:
+        path: /etc/letsencrypt/renewal-hooks/deploy/homelab-secowl
+        state: absent
+      when: not (caddy_secowl_letsencrypt | default(false) | bool)
 
     - name: Caddy を自動起動する
       ansible.builtin.systemd_service:
@@ -213,4 +218,5 @@
     flat: true
   when:
     - caddy_secowl_ca_export is defined
+    - not (caddy_secowl_letsencrypt | default(false) | bool)
     - not ansible_check_mode

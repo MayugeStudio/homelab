@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+if [ "${RENEWED_LINEAGE:-}" != '{{ caddy_secowl_certbot_lineage }}' ]; then
+    exit 0
+fi
+
+chgrp caddy "$RENEWED_LINEAGE/privkey.pem"
+chmod 0640 "$RENEWED_LINEAGE/privkey.pem"
+runuser -u caddy -- /usr/bin/caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force
+echo 'secowl: Caddy reloaded the certificate.'

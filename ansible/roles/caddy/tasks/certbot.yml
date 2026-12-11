@@ -1,0 +1,53 @@
+---
+- name: 発行済みの secowl 証明書を確認する
+  ansible.builtin.stat:
+    path: "{{ caddy_secowl_certbot_lineage }}/fullchain.pem"
+    follow: true
+    get_checksum: false
+  register: caddy_secowl_certbot_cert
+
+- name: 証明書を取得してから Caddy を切り替える
+  ansible.builtin.assert:
+    that: caddy_secowl_certbot_cert.stat.isreg | default(false)
+    fail_msg: Certbot で secowl の証明書を先に発行してください。
+
+- name: 証明書のパスに Caddy の通過権限を設定するため ACL を入れる
+  ansible.builtin.apt:
+    name: acl
+    state: present
+
+- name: Caddy が secowl の証明書にたどれるようにする
+  ansible.posix.acl:
+    path: "{{ item }}"
+    entity: caddy
+    etype: user
+    permissions: x
+    state: present
+  loop:
+    - /etc/letsencrypt/live
+    - /etc/letsencrypt/archive
+    - "{{ caddy_secowl_certbot_lineage }}"
+    - "/etc/letsencrypt/archive/{{ caddy_secowl_hostname }}"
+
+- name: Caddy に secowl の秘密鍵の読み取りを許可する
+  ansible.builtin.file:
+    path: "{{ caddy_secowl_certbot_lineage }}/privkey.pem"
+    follow: true
+    owner: root
+    group: caddy
+    mode: "0640"
+
+- name: secowl の証明書を更新したら Caddy が読み直すようにする
+  ansible.builtin.template:
+    src: certbot-deploy.sh.j2
+    dest: /etc/letsencrypt/renewal-hooks/deploy/homelab-secowl
+    owner: root
+    group: root
+    mode: "0755"
+    validate: /bin/sh -n %s
+
+- name: Certbot の自動更新を有効にする
+  ansible.builtin.systemd_service:
+    name: certbot.timer
+    enabled: true
+    state: started

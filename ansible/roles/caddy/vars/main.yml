@@ -1,6 +1,28 @@
 ---
 caddy_secowl_upstream: 127.0.0.1:8080
 caddy_secowl_ca_file: /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
+caddy_secowl_certbot_lineage: "/etc/letsencrypt/live/{{ caddy_secowl_hostname }}"
+caddy_secowl_https_ca_file: >-
+  {{ '/etc/ssl/certs/ca-certificates.crt' if (caddy_secowl_letsencrypt | default(false) | bool)
+     else caddy_secowl_ca_file }}
+caddy_secowl_https_probe:
+  - curl
+  - -q
+  - --noproxy
+  - '*'
+  - --max-time
+  - '5'
+  - --silent
+  - --show-error
+  - --output
+  - /dev/null
+  - --write-out
+  - '%{http_code}'
+  - --cacert
+  - "{{ caddy_secowl_https_ca_file }}"
+  - --resolve
+  - "{{ caddy_secowl_hostname }}:443:{{ ansible_host }}"
+  - "https://{{ caddy_secowl_hostname }}/"
 caddy_secowl_dns_fragment: /etc/unbound/unbound.conf.d/homelab-secowl.conf
 caddy_secowl_dns_record: "{{ caddy_secowl_hostname }}. 60 IN A {{ ansible_host }}"
 caddy_secowl_dns_query:

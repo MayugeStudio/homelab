@@ -10,7 +10,11 @@
 
 https://{{ caddy_secowl_hostname }} {
 	bind {{ ansible_host }}
+{% if caddy_secowl_letsencrypt | default(false) | bool %}
+	tls {{ caddy_secowl_certbot_lineage }}/fullchain.pem {{ caddy_secowl_certbot_lineage }}/privkey.pem
+{% else %}
 	tls internal
+{% endif %}
 	reverse_proxy {{ caddy_secowl_upstream }}
 }
 
