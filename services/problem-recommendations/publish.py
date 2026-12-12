@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from catalog import DEFAULT_CATALOG, read_catalog
-from conversations import JST
+from learning_records import JST
 from pages import render_site, week_label, week_page
 from workflow import (
     EXTRACTION_ERRORS, close_weeks, confirm_delivery, oldest_unfinished_week, open_state, publish_archive,
@@ -42,7 +42,7 @@ class DeliveryError(Exception):
 
 def load_config(path):
     config = json.loads(path.read_text(encoding="utf-8-sig"))
-    for field in ("state_dir", "conversation_db", "ssh_key", "discord_webhook_file", "catalog"):
+    for field in ("state_dir", "learning_records_dir", "ssh_key", "discord_webhook_file", "catalog"):
         if field in config:
             config[field] = path.parent / Path(config[field])
     return config
@@ -172,6 +172,9 @@ def deliver_next(state, now, site, send):
 
 
 def run(config, now):
+    if "learning_records_dir" not in config:
+        print("設定の learning_records_dir に、学習の記録を置いたフォルダを指定してください。", file=sys.stderr)
+        return 1
     catalog = read_catalog(config.get("catalog", DEFAULT_CATALOG))
     with open_state(config["state_dir"], config["project_id"]) as state:
         recover_interrupted_delivery(state)
@@ -182,14 +185,14 @@ def run(config, now):
 
         extraction_problem = ""
         try:
-            streaming, failed = refresh_extractions(state, config, start, now, catalog, inference)
+            failed = refresh_extractions(state, config, start, now, catalog, inference)
         except (*EXTRACTION_ERRORS, sqlite3.Error):
-            extraction_problem = "ホームラボの会話ログまたはローカルモデルを確認してください。"
+            extraction_problem = "学習の記録を置いたフォルダとローカルモデルの設定を確認してください。"
         else:
-            close_weeks(state, start, now, streaming | failed, catalog, request_json, config.get("plans", {}))
+            close_weeks(state, start, now, failed, catalog, request_json, config.get("plans", {}))
             if failed:
                 days = "、".join(day.isoformat() for day in sorted(failed))
-                extraction_problem = f"一部の発言を次回取り直します。対象日：{days}"
+                extraction_problem = f"一部の学習記録を次回取り直します。対象日：{days}"
         reports = read_reports(state)
         publish_archive(state, reports, partial(upload_site, config))
         deliver_next(state, now, partial(archive_url, config), partial(configured_discord, config))

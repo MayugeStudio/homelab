@@ -1,15 +1,14 @@
-from contextlib import closing, redirect_stdout
-from datetime import datetime
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import date, datetime
 import json
 from io import StringIO
 from pathlib import Path
-import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from catalog import Catalog, available_problems, read_catalog
-from conversations import JST, read_conversations
+from learning_records import JST, read_learning_records
 from pages import week_page
 from publish import DeliveryError, deliver_next, discord_message, run
 from workflow import confirm_delivery, open_state, publish_archive
@@ -17,19 +16,6 @@ from workflow import confirm_delivery, open_state, publish_archive
 
 NOW = datetime(2026, 12, 14, 8, tzinfo=JST)
 LAST_WEEK = "2026-12-07"
-SOURCE_SCHEMA = """
-CREATE TABLE projection_projects (project_id TEXT, deleted_at TEXT);
-CREATE TABLE orchestration_v2_projection_threads (thread_id TEXT, project_id TEXT, deleted_at TEXT);
-CREATE TABLE orchestration_v2_projection_subagents (child_thread_id TEXT);
-CREATE TABLE orchestration_v2_projection_messages (
-    message_id TEXT, thread_id TEXT, role TEXT, created_at TEXT, streaming INT, payload_json TEXT
-);
-INSERT INTO projection_projects VALUES ('lab', NULL), ('other', NULL);
-INSERT INTO orchestration_v2_projection_threads VALUES
-    ('main', 'lab', NULL), ('elsewhere', 'other', NULL),
-    ('child', 'lab', NULL), ('deleted', 'lab', '2026-12-10T00:00:00Z');
-INSERT INTO orchestration_v2_projection_subagents VALUES ('child');
-"""
 DEFENSIVE = {
     "id": "introtologanalysis", "provider": "TryHackMe", "topics": ["logs"], "level": "intro",
     "title": "Intro to Log Analysis", "url": "https://tryhackme.com/room/introtologanalysis",
@@ -38,10 +24,10 @@ DEFENSIVE = {
 TOPICS = {"logs": "ログ分析"}
 
 
-def insert_message(database, identity, thread, role, stamp, text, streaming=0):
-    with closing(sqlite3.connect(database)) as source, source:
-        source.execute("INSERT INTO orchestration_v2_projection_messages VALUES (?, ?, ?, ?, ?, ?)",
-                       (identity, thread, role, stamp, streaming, json.dumps({"text": text})))
+def write_record(root, name, text):
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
 
 
 def put_report(state, week, status="pending"):
@@ -57,38 +43,35 @@ class PipelineTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.path = Path(temporary.name)
-        self.source = self.path / "source.sqlite3"
-        with closing(sqlite3.connect(self.source)) as db:
-            db.executescript(SOURCE_SCHEMA)
+        self.source = self.path / "explainers"
+        self.source.mkdir()
         self.catalog = self.path / "catalog.json"
         self.catalog.write_text(json.dumps({"topics": TOPICS, "problems": [DEFENSIVE]}), encoding="utf-8")
         self.config = {
-            "state_dir": self.path / "state", "project_id": "lab", "conversation_db": self.source,
+            "state_dir": self.path / "state", "project_id": "lab", "learning_records_dir": self.source,
             "catalog": self.catalog, "ollama_model": "model", "site_url": "https://example.com/",
         }
 
-    def test_project_time_window_and_private_summary(self):
-        for identity, thread, role, time in (
-            ("first", "main", "user", "2026-12-06T15:00:00.000Z"),
-            ("before", "main", "user", "2026-12-06T14:59:59.999Z"),
-            ("tool", "main", "tool", "2026-12-08T01:01:00.000Z"),
-            ("elsewhere", "elsewhere", "user", "2026-12-08T01:01:00.000Z"),
-            ("child", "child", "assistant", "2026-12-08T01:01:00.000Z"),
-            ("deleted", "deleted", "assistant", "2026-12-08T01:01:00.000Z"),
-            ("future", "main", "user", "2026-12-13T23:00:00.000Z"),
-        ):
-            insert_message(self.source, identity, thread, role, time, identity)
-        groups, _ = read_conversations(self.source, "lab", datetime(2026, 12, 7, tzinfo=JST), NOW)
-        self.assertEqual([message["id"] for group in groups.values() for message in group], ["first"])
+    def test_reads_dated_question_and_answer_without_sending_the_text_to_discord(self):
+        record = "# 何を比べるか\n\n## 質問\nログのどこを見るか\n\n## 答え\n時刻を比較する"
+        write_record(self.source, "2026-12-07-first/index.md", record)
+        write_record(self.source, "2026-12-06-before.md", "対象より前")
+        write_record(self.source, "2026-12-15-future.md", "対象より後")
+        write_record(self.source, "README.md", "日付のない案内")
+        write_record(self.source, "2026-12-07-first/other.md", "図解の補助ファイル")
+        write_record(self.path, "2026-12-07-other.md", "指定外のファイル")
+        records = read_learning_records(self.source, date(2026, 12, 7), NOW.date())
+        self.assertEqual(list(records.values()), [record])
 
         def model(url, payload, **options):
             if url.endswith("/api/show"):
                 return {"model_info": {"fixture": True}}
             user_input = json.loads(payload["messages"][-1]["content"])
-            self.assertEqual(user_input["messages"], [{"ref": "1", "role": "user", "text": "first"}])
+            self.assertEqual(user_input["record"], record)
             return {"message": {"content": json.dumps({"items": [
-                {"kind": "question", "topic": "logs", "level": "interest", "ref": "1",
+                {"kind": "question", "topic": "logs", "level": "interest",
                  "text": "合成した振り返り <private>"},
+                {"kind": "learning", "topic": "logs", "level": "interest", "text": "時刻を比較する"},
             ]})}}
 
         with (patch("publish.request_json", side_effect=model) as inference,
@@ -102,13 +85,15 @@ class PipelineTests(unittest.TestCase):
         discord.assert_called_once()
         files = upload.call_args.args[1]
         self.assertIn("合成した振り返り &lt;private&gt;", files[week_page(LAST_WEEK)])
+        self.assertIn("時刻を比較する", files[week_page(LAST_WEEK)])
         self.assertIn("Intro to Log Analysis", files[week_page(LAST_WEEK)])
         self.assertNotIn("<private>", discord.call_args.args[1]["content"])
+        self.assertNotIn("時刻を比較する", discord.call_args.args[1]["content"])
         self.assertIn(week_page(LAST_WEEK), discord.call_args.args[1]["content"])
 
     def test_problem_extracting_this_week_keeps_last_week_available(self):
-        insert_message(self.source, "previous", "main", "assistant", "2026-12-12T01:00:00Z", "以前の週")
-        insert_message(self.source, "current", "main", "user", "2026-12-14T01:00:00+09:00", "今週の追加")
+        write_record(self.source, "2026-12-12-previous.md", "以前の週")
+        write_record(self.source, "2026-12-14-current.md", "今週の追加")
 
         def model(url, payload, **options):
             if url.endswith("/api/show"):
@@ -116,7 +101,7 @@ class PipelineTests(unittest.TestCase):
             if "今週の追加" in payload["messages"][1]["content"]:
                 raise TimeoutError()
             return {"message": {"content": json.dumps({"items": [
-                {"kind": "done", "topic": "", "level": "practiced", "ref": "1", "text": "作業した"},
+                {"kind": "done", "topic": "", "level": "practiced", "text": "作業した"},
             ]})}}
 
         with (patch("publish.request_json", side_effect=model),
@@ -127,6 +112,16 @@ class PipelineTests(unittest.TestCase):
         self.assertIn(week_page(LAST_WEEK), upload.call_args.args[1])
         with open_state(self.config["state_dir"], "lab") as state:
             self.assertEqual(state.execute("SELECT delivery FROM weekly").fetchone()[0], "pending")
+
+    def test_a_configuration_for_the_old_source_is_rejected(self):
+        config = dict(self.config)
+        config["conversation_db"] = self.path / "unused.sqlite3"
+        config.pop("learning_records_dir")
+        with patch("publish.request_json") as request, redirect_stderr(StringIO()) as output:
+            self.assertEqual(run(config, NOW), 1)
+        self.assertIn("learning_records_dir", output.getvalue())
+        request.assert_not_called()
+        self.assertFalse(config["state_dir"].exists())
 
     def test_one_message_per_week_and_unknown_needs_confirmation(self):
         states = self.config["state_dir"]

@@ -1,24 +1,24 @@
 """Persist extraction progress, weekly summaries, and confirmed delivery."""
 
 from contextlib import closing, contextmanager
-from datetime import date, datetime, time, timedelta
+from datetime import date, timedelta
 import json
 from pathlib import Path
 import sqlite3
 
 from catalog import available_problems, recommend
-from conversations import JST, KINDS, LEVELS, batches, extract, fingerprint, read_conversations, validate_local_model
+from learning_records import KINDS, LEVELS, batches, extract, fingerprint, read_learning_records, validate_local_model
 from pages import render_site
 
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS extraction (
+CREATE TABLE IF NOT EXISTS learning_extraction (
     day TEXT NOT NULL,
-    thread TEXT NOT NULL,
+    record TEXT NOT NULL,
     fingerprint TEXT NOT NULL,
     facts TEXT NOT NULL,
-    PRIMARY KEY(day, thread)
+    PRIMARY KEY(day, record)
 );
 CREATE TABLE IF NOT EXISTS weekly (
     week TEXT PRIMARY KEY,
@@ -64,18 +64,16 @@ def oldest_unfinished_week(state, today, start_week):
 
 
 def refresh_extractions(state, config, start, now, catalog, inference):
-    groups, streaming = read_conversations(
-        config["conversation_db"], config["project_id"], datetime.combine(start, time.min, JST), now
-    )
+    records = read_learning_records(config["learning_records_dir"], start, now.date())
     cached = {
-        (date.fromisoformat(day), thread): digest
-        for day, thread, digest in state.execute(
-            "SELECT day, thread, fingerprint FROM extraction WHERE day >= ?", (start.isoformat(),)
+        (date.fromisoformat(day), record): digest
+        for day, record, digest in state.execute(
+            "SELECT day, record, fingerprint FROM learning_extraction WHERE day >= ?", (start.isoformat(),)
         )
     }
     model = config["ollama_model"]
     remaining = {
-        key: fingerprint(messages, catalog.topics, model) for key, messages in groups.items()
+        key: fingerprint(body, catalog.topics, model) for key, body in records.items()
     }
     changed = [key for key, digest in remaining.items() if cached.get(key) != digest]
     failed = set()
@@ -83,23 +81,23 @@ def refresh_extractions(state, config, start, now, catalog, inference):
         try:
             validate_local_model(inference, model)
         except EXTRACTION_ERRORS:
-            return streaming, {day for day, _ in changed}
+            return {day for day, _ in changed}
     for key in changed:
-        day, thread = key
+        day, record = key
         facts = []
         try:
-            for batch in batches(groups[key]):
+            for batch in batches(records[key]):
                 facts.extend(extract(inference, model, catalog.topics, batch))
         except EXTRACTION_ERRORS:
             failed.add(day)
             continue
         with state:
-            state.execute("INSERT OR REPLACE INTO extraction VALUES (?, ?, ?, ?)",
-                          (day.isoformat(), thread, remaining[key], json.dumps(facts, ensure_ascii=False)))
+            state.execute("INSERT OR REPLACE INTO learning_extraction VALUES (?, ?, ?, ?)",
+                          (day.isoformat(), record, remaining[key], json.dumps(facts, ensure_ascii=False)))
     with state:
-        state.executemany("DELETE FROM extraction WHERE day = ? AND thread = ?",
-                          [(day.isoformat(), thread) for day, thread in cached.keys() - remaining.keys()])
-    return streaming, failed
+        state.executemany("DELETE FROM learning_extraction WHERE day = ? AND record = ?",
+                          [(day.isoformat(), record) for day, record in cached.keys() - remaining.keys()])
+    return failed
 
 
 def make_report(week, facts, catalog, available, unavailable, seen):
@@ -138,7 +136,7 @@ def close_weeks(state, start, now, waiting_days, catalog, get_json, plans):
         end = week + timedelta(days=7)
         if any(week <= day < end for day in waiting_days):
             break
-        rows = state.execute("SELECT facts FROM extraction WHERE day >= ? AND day < ? ORDER BY day, thread",
+        rows = state.execute("SELECT facts FROM learning_extraction WHERE day >= ? AND day < ? ORDER BY day, record",
                              (week.isoformat(), end.isoformat())).fetchall()
         body, delivery = None, "skip"
         if rows:
