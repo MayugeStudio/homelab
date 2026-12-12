@@ -1,0 +1,163 @@
+---
+- name: キャッシュ DNS の Unbound にラボ内ゾーンを置く
+  hosts: pi-cachedns
+  gather_facts: false
+  become: true
+  vars:
+    unbound_lab_config_path: /etc/unbound/unbound.conf.d/lab.conf
+    unbound_zone_root: /etc/unbound/homelab-zones
+    unbound_zone_release: "{{ unbound_zone_root }}/{{ unbound_release_id }}"
+  tasks:
+    - name: 配置するファイルと検証項目の指定を確かめる
+      ansible.builtin.assert:
+        that:
+          - unbound_release_id is match('^[0-9a-f]{64}$')
+          - unbound_previous_config_sha256 is match('^[0-9a-f]{64}$')
+          - unbound_release_source is match('^/')
+          - unbound_zone_files | length > 0
+          - unbound_zone_files | reject('match', '^[a-z0-9][a-z0-9.-]*\.zone$') | list | length == 0
+          - unbound_zone_probes | selectattr('type', 'equalto', 'SOA') | list | length > 0
+          - unbound_zone_probes | map(attribute='answers') | map('length') | min > 0
+
+    - name: 現行の lab.conf が移行前の状態と一致するか確かめる
+      ansible.builtin.stat:
+        path: "{{ unbound_lab_config_path }}"
+        checksum_algorithm: sha256
+      register: unbound_previous_config
+
+    - name: 調査後に lab.conf が変更された場合は中断する
+      ansible.builtin.assert:
+        that:
+          - unbound_previous_config.stat.isreg | default(false)
+          - >-
+            unbound_previous_config.stat.checksum in
+            [unbound_previous_config_sha256,
+             lookup('ansible.builtin.file', unbound_release_source ~ '/lab.conf', rstrip=false) | hash('sha256')]
+        fail_msg: 現在の lab.conf は収集時と異なります。構成を再確認してください。
+      no_log: true
+
+    - name: ゾーンを置くディレクトリを用意する
+      ansible.builtin.file:
+        path: "{{ item }}"
+        owner: root
+        group: unbound
+        mode: '0750'
+        state: directory
+      loop:
+        - "{{ unbound_zone_root }}"
+        - "{{ unbound_zone_release }}"
+
+    - name: 同じ版に置かれているゾーンファイルを確認する
+      ansible.builtin.stat:
+        path: "{{ unbound_zone_release }}/{{ item }}"
+        checksum_algorithm: sha256
+      register: unbound_installed_zones
+      loop: "{{ unbound_zone_files }}"
+      no_log: true
+
+    - name: 同じ版のゾーンファイルを別の内容で上書きしない
+      ansible.builtin.assert:
+        that:
+          - >-
+            not item.stat.exists or
+            (item.stat.isreg and item.stat.checksum ==
+             (lookup('ansible.builtin.file', unbound_release_source ~ '/' ~ item.item, rstrip=false) | hash('sha256')))
+      loop: "{{ unbound_installed_zones.results }}"
+      no_log: true
+
+    - name: 新しい版のゾーンファイルを置く
+      ansible.builtin.copy:
+        src: "{{ unbound_release_source }}/{{ item }}"
+        dest: "{{ unbound_zone_release }}/{{ item }}"
+        owner: root
+        group: unbound
+        mode: '0640'
+      loop: "{{ unbound_zone_files }}"
+      no_log: true
+
+    - name: Unbound を切り替えて応答を検証する
+      when: not ansible_check_mode
+      block:
+        - name: 反映直前の lab.conf のチェックサムを得る
+          ansible.builtin.stat:
+            path: "{{ unbound_lab_config_path }}"
+            checksum_algorithm: sha256
+          register: unbound_config_before_publish
+
+        - name: ゾーンの準備中に lab.conf が変わっていないことを確かめる
+          ansible.builtin.assert:
+            that: unbound_config_before_publish.stat.checksum == unbound_previous_config.stat.checksum
+
+        - name: ゾーンファイルを参照する lab.conf を置く
+          ansible.builtin.copy:
+            src: "{{ unbound_release_source }}/lab.conf"
+            dest: "{{ unbound_lab_config_path }}"
+            owner: "{{ unbound_previous_config.stat.uid }}"
+            group: "{{ unbound_previous_config.stat.gid }}"
+            mode: "{{ unbound_previous_config.stat.mode }}"
+            backup: true
+          register: unbound_lab_config
+          no_log: true
+
+        - name: Unbound の設定全体を検査する
+          ansible.builtin.command:
+            argv: [unbound-checkconf, /etc/unbound/unbound.conf]
+          changed_when: false
+          no_log: true
+
+        - name: 稼働中の Unbound に設定を読み込ませる
+          ansible.builtin.systemd_service:
+            name: unbound.service
+            state: reloaded
+
+        - name: 稼働中の Unbound がゾーンの権威応答を返すことを確認する
+          ansible.builtin.command:
+            argv: [dig, "@127.0.0.1", "{{ item.name }}", SOA, +norecurse, +noall, +comments, +answer, +time=2, +tries=1]
+          register: unbound_authority_result
+          until:
+            - unbound_authority_result.rc == 0
+            - "'status: NOERROR,' in unbound_authority_result.stdout"
+            - unbound_authority_result.stdout is search('(?m)^;; flags:[^;]* aa[ ;]')
+          retries: 5
+          delay: 1
+          changed_when: false
+          loop: "{{ unbound_zone_probes | selectattr('type', 'equalto', 'SOA') | list }}"
+          no_log: true
+
+        - name: 正引きと逆引きの応答を照合する
+          ansible.builtin.command:
+            argv:
+              - dig
+              - "@127.0.0.1"
+              - "{{ item.name }}"
+              - "{{ item.type }}"
+              - +short
+              - +time=2
+              - +tries=1
+          register: unbound_dns_result
+          failed_when: unbound_dns_result.rc != 0 or (unbound_dns_result.stdout_lines | sort != item.answers | sort)
+          changed_when: false
+          loop: "{{ unbound_zone_probes }}"
+          no_log: true
+
+      rescue:
+        - name: 保存していた lab.conf を戻す
+          ansible.builtin.copy:
+            src: "{{ unbound_lab_config.backup_file }}"
+            dest: "{{ unbound_lab_config_path }}"
+            remote_src: true
+            owner: "{{ unbound_previous_config.stat.uid }}"
+            group: "{{ unbound_previous_config.stat.gid }}"
+            mode: "{{ unbound_previous_config.stat.mode }}"
+          when: unbound_lab_config.backup_file is defined
+          no_log: true
+
+        - name: 復元した設定を読み込ませる
+          ansible.builtin.systemd_service:
+            name: unbound.service
+            state: reloaded
+          when: unbound_lab_config.backup_file is defined
+
+        - name: DNS の切り替え失敗を報告する
+          ansible.builtin.fail:
+            msg: Unbound の設定または DNS 応答を確認できませんでした。

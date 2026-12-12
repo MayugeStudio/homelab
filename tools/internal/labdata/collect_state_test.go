@@ -47,6 +47,14 @@ func TestCollectionIsReadOnly(t *testing.T) {
 		"sudo-access.json":         {"sudo", "-n", "true"},
 		"service-paths.json":       {"python3", "-c", "import json; from pathlib import Path; print(json.dumps({p: Path(p).exists() for p in (\"/opt/anki\", \"/opt/secowl\", \"/srv/blog/blog\", \"/etc/blog-editor.env\")}))"},
 	}
+	linuxDNS := map[string][]any{
+		"unbound-config.json":   {"python3", "-c", `import json; from pathlib import Path; root = Path("/etc/unbound"); print(json.dumps({str(p): p.read_text() for p in sorted(root.rglob("*.conf")) if p.is_file() and p.resolve().is_relative_to(root)}))`},
+		"unbound-forwards.json": {"unbound-control", "list_forwards"},
+		"unbound-stubs.json":    {"unbound-control", "list_stubs"},
+		"bind-config.json":      {"named-checkconf", "-p", "-x"},
+		"bind-zones.json":       {"named-checkconf", "-l"},
+	}
+	bindZoneDump := []any{"named-compilezone", "-q", "-j", "-i", "local", "-s", "full", "-o", "-", "{{ item.name }}", "{{ item.path }}"}
 	all, _ := plays(t)
 	for _, play := range all {
 		if play["gather_facts"] != false {
@@ -99,10 +107,26 @@ func TestCollectionIsReadOnly(t *testing.T) {
 						continue
 					}
 					args, validArgs := task[module].(Object)
+					if task["loop"] == "{{ homelab_collect_bind_zones | default([]) }}" {
+						argv, validArgv := args["argv"].([]any)
+						if actualTarget != "linux" || !validArgs || len(args) != 1 || !validArgv || !slices.Equal(argv, bindZoneDump) ||
+							task["when"] != "homelab_collect_dns | default(false) | bool" ||
+							task["failed_when"] != false || task["changed_when"] != false {
+							t.Error("BIND のゾーン展開が読み取り専用の指定になっていません")
+						}
+						continue
+					}
 					items, validItems := task["loop"].([]any)
+					var commands map[string][]any
+					switch task["when"] {
+					case "homelab_collect_details | default(false) | bool":
+						commands = linuxDetails
+					case "homelab_collect_dns | default(false) | bool":
+						commands = linuxDNS
+					}
 					if actualTarget != "linux" || !validArgs || len(args) != 1 || args["argv"] != "{{ item.argv }}" ||
 						!validItems || task["changed_when"] != false || task["failed_when"] != false ||
-						task["when"] != "homelab_collect_details | default(false) | bool" {
+						commands == nil {
 						t.Error("機器上のコマンドが変わりました")
 						continue
 					}
@@ -110,7 +134,7 @@ func TestCollectionIsReadOnly(t *testing.T) {
 						item, validItem := entry.(Object)
 						file, validFile := item["file"].(string)
 						argv, validArgv := item["argv"].([]any)
-						expected, known := linuxDetails[file]
+						expected, known := commands[file]
 						if !validItem || len(item) != 2 || !validFile || !known || !validArgv || !slices.Equal(argv, expected) {
 							t.Errorf("%s: 読み取り専用コマンドの一覧にありません", file)
 						}

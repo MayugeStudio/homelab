@@ -215,6 +215,47 @@
       changed_when: false
       no_log: true
 
+    - name: DNS の設定と参照先を読む
+      ansible.builtin.command:
+        argv: "{{ item.argv }}"
+      become: true
+      loop:
+        - file: unbound-config.json
+          argv: [python3, -c, 'import json; from pathlib import Path; root = Path("/etc/unbound"); print(json.dumps({str(p): p.read_text() for p in sorted(root.rglob("*.conf")) if p.is_file() and p.resolve().is_relative_to(root)}))']
+        - file: unbound-forwards.json
+          argv: [unbound-control, list_forwards]
+        - file: unbound-stubs.json
+          argv: [unbound-control, list_stubs]
+        - file: bind-config.json
+          argv: [named-checkconf, -p, -x]
+        - file: bind-zones.json
+          argv: [named-checkconf, -l]
+      register: linux_dns
+      when: homelab_collect_dns | default(false) | bool
+      failed_when: false
+      changed_when: false
+      no_log: true
+
+    - name: 読み取るゾーン名とファイルを検査する
+      ansible.builtin.assert:
+        that:
+          - item.name is match('^[A-Za-z0-9][A-Za-z0-9.-]*$')
+          - item.path is match('^/[^\x00\r\n]+$')
+      loop: "{{ homelab_collect_bind_zones | default([]) }}"
+      when: homelab_collect_dns | default(false) | bool
+      no_log: true
+
+    - name: BIND のゾーンをテキストに展開する
+      ansible.builtin.command:
+        argv: [named-compilezone, -q, -j, -i, local, -s, full, -o, '-', "{{ item.name }}", "{{ item.path }}"]
+      become: true
+      loop: "{{ homelab_collect_bind_zones | default([]) }}"
+      register: linux_bind_zones
+      when: homelab_collect_dns | default(false) | bool
+      failed_when: false
+      changed_when: false
+      no_log: true
+
     - name: 制御側の非公開フォルダへ保存する
       vars:
         ansible_connection: local
@@ -250,3 +291,19 @@
             mode: "0600"
           loop: "{{ linux_details.results | default([]) }}"
           when: homelab_collect_details | default(false) | bool
+
+        - name: DNS の結果を保存する
+          ansible.builtin.copy:
+            dest: "{{ host_dir }}/{{ item.item.file }}"
+            content: "{{ {'rc': item.rc | default(1), 'stdout': item.stdout | default('')} | to_nice_json }}\n"
+            mode: "0600"
+          loop: "{{ linux_dns.results | default([]) }}"
+          when: homelab_collect_dns | default(false) | bool
+
+        - name: 展開したゾーンを保存する
+          ansible.builtin.copy:
+            dest: "{{ host_dir }}/bind-zone-{{ item.item.name }}.json"
+            content: "{{ {'rc': item.rc | default(1), 'stdout': item.stdout | default('')} | to_nice_json }}\n"
+            mode: "0600"
+          loop: "{{ linux_bind_zones.results | default([]) }}"
+          when: homelab_collect_dns | default(false) | bool

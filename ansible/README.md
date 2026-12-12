@@ -35,6 +35,8 @@ Vault を使わない場合は `--ask-vault-pass` を省く。プレイブック
 
 Linux の 1 台だけを詳しく読む場合は、`--limit localhost,pi-cachedns -e homelab_collect_details=true` を付ける。追加の読み取りでは、ディスク、PCI 機器、ボードの型番、Docker と Compose の状態、対話なしで sudo が使えるかを確認する。sudo が使える場合は、待ち受けポートのプロセスと blog-editor の直近のログも取得する。
 
+DNS の設定を確認するときは、対象を絞って `-e homelab_collect_dns=true` を付ける。sudo で Unbound の設定と参照先、BIND の設定とゾーン一覧を読み取る。BIND のゾーンを展開する場合は、`homelab_collect_bind_zones` にゾーンの `name` と、実機で確認したゾーンファイルの絶対 `path` を指定する。
+
 収集した生データは `HOMELAB_RAW_STATE_DIR`、または `../homelab-private/raw-state/` の下に UTC の収集日と機器 ID ごとに保存する。同じ日の再収集では各機器の同名ファイルを更新するため、収集は一度に一つ実行する。生データや認証情報は非公開側で管理し、Git には載せない。読み取るのは設定するときで、正本と見比べるために使う。
 
 ## ラズパイにサービスを置く

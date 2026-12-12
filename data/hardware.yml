@@ -54,7 +54,7 @@ devices:
   - id: pi-cachedns
     name: Raspberry Pi（キャッシュ DNS）
     category: server
-    role: キャッシュ DNS、Caddy による secowl の HTTPS、blog-editor、Anki 同期。Tailscale は参加承認待ち
+    role: Unbound によるキャッシュ DNS とラボ内の権威 DNS、Caddy による secowl の HTTPS、blog-editor、Anki 同期。Tailscale は参加承認待ち
     vendor: Raspberry Pi
     model: Raspberry Pi 4 Model B Rev 1.5
     cpu: 4 論理 CPU（OS 認識値）
@@ -93,7 +93,7 @@ devices:
     os: Ubuntu 26.04（arm64）
     status: active
     in_lab: true
-    notes: ログ集めと権威 DNS は置かない。実機で BIND と Docker の稼働を確認した
+    notes: ラボ内の権威 DNS はキャッシュ DNS の機器に移した。旧 BIND は切り戻し用に稼働している
 
   - id: desktop
     name: デスクトップ PC
