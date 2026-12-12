@@ -201,6 +201,8 @@
           argv: [docker, compose, version]
         - file: docker-containers.json
           argv: [docker, ps, --all, --format, json]
+        - file: docker-networks.json
+          argv: [docker, network, ls, --format, json]
         - file: sudo-access.json
           argv: [sudo, -n, 'true']
         - file: service-paths.json

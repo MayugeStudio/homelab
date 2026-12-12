@@ -93,7 +93,7 @@ devices:
     os: Ubuntu 26.04（arm64）
     status: active
     in_lab: true
-    notes: ラボ内の権威 DNS はキャッシュ DNS の機器に移した。旧 BIND は切り戻し用に稼働している
+    notes: 電源停止中の予備機。ラボ内の権威 DNS はキャッシュ DNS の機器に移した
 
   - id: desktop
     name: デスクトップ PC
