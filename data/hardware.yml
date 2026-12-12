@@ -78,7 +78,7 @@ devices:
     os: Ubuntu 26.04（arm64）
     status: active
     in_lab: true
-    notes: 旧ログ受信用の rsyslog は停止し、自動起動を無効にした
+    notes: 電源停止中の予備機。旧ログ受信用の rsyslog は停止し、自動起動を無効にした
 
   - id: pi-log
     name: Raspberry Pi（予備）
